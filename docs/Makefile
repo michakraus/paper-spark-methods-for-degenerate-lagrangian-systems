@@ -1,6 +1,7 @@
 
 PROBLEMS = lotka-volterra-2d \
-           massless-charged-particle
+           massless-charged-particle \
+           guiding-center-4d
 
 PAGES = glvprk \
         glspark \

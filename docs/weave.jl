@@ -12,18 +12,19 @@
 #   julia --project=.. weave.jl lotka-volterra-2d plobatto1 psymmetric
 #
 # One page per process, rather than one process for all seven pages of a problem: the full
-# build runs 216 simulations over 100000 time steps each and writes some 2900 figures,
-# which is more than a CI runner can hold in a single Julia session.
+# build runs 324 simulations, over 100000 time steps for the first two problems and 10000 for
+# the guiding centre, and writes some thousands of figures, which is more than a CI runner can
+# hold in a single Julia session.
 #
 
 using GeometricIntegrators
 using Weave
 
-
 # problem name (in `src/`, `weave/` and `docs/src/`) → module defined by `src/<problem>.jl`
 const PROBLEMS = (
-    "lotka-volterra-2d"         => :LotkaVolterra2dSingularSPARK,
+    "lotka-volterra-2d" => :LotkaVolterra2dSingularSPARK,
     "massless-charged-particle" => :MasslessChargedParticleSPARK,
+    "guiding-center-4d" => :GuidingCenter4dSPARK
 )
 
 # page name → `weave/<problem>-spark-<page>.jmd`
@@ -34,34 +35,36 @@ const PROBLEMS = (
 # now integrate all 100000 and advect the full Poincaré ensembles. The combined page took 32 min
 # before that and lost its runner to "communication with the server" at 101 min after.
 const PAGES = ("glvprk", "glspark", "lobspark", "pinternal", "plobatto1", "plobatto2",
-               "pmidpoint", "psymmetric")
+    "pmidpoint", "psymmetric")
 
-source_path(problem, page) = joinpath(@__DIR__, "..", "weave", "$(problem)-spark-$(page).jmd")
-
+function source_path(problem, page)
+    joinpath(@__DIR__, "..", "weave", "$(problem)-spark-$(page).jmd")
+end
 
 # Returns `(problem, module name, pages)` for the command line arguments.
 function parse_arguments(args)
     isempty(args) && error("usage: julia --project=.. weave.jl <problem> [<page> ...]\n" *
-                           "problems: " * join(first.(PROBLEMS), ", ") * "\n" *
-                           "pages: " * join(PAGES, ", "))
+          "problems: " * join(first.(PROBLEMS), ", ") * "\n" *
+          "pages: " * join(PAGES, ", "))
 
     problem = args[1]
-    pages   = length(args) > 1 ? args[2:end] : collect(PAGES)
+    pages = length(args) > 1 ? args[2:end] : collect(PAGES)
 
     i = findfirst(p -> first(p) == problem, PROBLEMS)
     i === nothing && error("unknown problem \"$problem\"; expected one of " *
-                           join(first.(PROBLEMS), ", "))
+          join(first.(PROBLEMS), ", "))
 
     for page in pages
-        page in PAGES || error("unknown page \"$page\"; expected one of " * join(PAGES, ", "))
-        isfile(source_path(problem, page)) || error("no such document: $(source_path(problem, page))")
+        page in PAGES ||
+            error("unknown page \"$page\"; expected one of " * join(PAGES, ", "))
+        isfile(source_path(problem, page)) ||
+            error("no such document: $(source_path(problem, page))")
     end
 
     (problem, last(PROBLEMS[i]), pages)
 end
 
 const problem, modname, pages = parse_arguments(ARGS)
-
 
 Weave.set_chunk_defaults!(:echo => false, :results => "raw")
 
@@ -78,7 +81,7 @@ mod.quiet_solver_warnings!()
 
 for page in pages
     weave(source_path(problem, page),
-             out_path = "src/$(problem)",
-             doctype = "github",
-             mod = mod)
+        out_path = "src/$(problem)",
+        doctype = "github",
+        mod = mod)
 end

@@ -16,8 +16,8 @@ using GeometricProblems.Diagnostics: plot_energy_error, plot_energy_drift,
 
 using PoincareInvariants
 
-
-# Number of points at which the loop and the surface of the Poincaré invariants are sampled.
+# Default number of points at which the loop and the surface of the Poincaré invariants are
+# sampled; a problem's `PI_SPEC` can set its own, see `run_poincare`.
 # `FirstFourierPlan` takes any number of loop points; the surface's `SecondChebyshevPlan` samples at
 # Padua points and rounds the count up to the next Padua number, of which 351 = 26·27/2 is one.
 const NLOOP = 200
@@ -52,11 +52,11 @@ const NSURFACE = 351
 # 231 deviate by 393%. The coarse curve was not merely too large, it was a different shape.
 #
 # The first invariant has no such limit: a Fourier plan on a closed loop holds ~1e-13 over the full
-# t = 100. Extending the surface instead is what does not pay — the points needed grow faster than
-# the horizon and cost as their product, so covering t = 100 would take some 2350 points and roughly
-# ten times the runtime of the whole diagnostic.
+# t = 100, except on the guiding centre, which reaches 2.5e-12 with 400 points (see `PI_SPEC` in
+# `src/guiding-center-4d.jl`). Extending the surface instead is what does not pay — the points
+# needed grow faster than the horizon and cost as their product, so covering t = 100 would take
+# some 2350 points and roughly ten times the runtime of the whole diagnostic.
 const T_POINCARE_2ND = 20.0
-
 
 # Shared Makie plotting style (kept identical to the SRK companion package). Larger
 # fonts and thicker lines than the Makie defaults, tuned for the fixed figure sizes of
@@ -64,19 +64,18 @@ const T_POINCARE_2ND = 20.0
 # on every plot call below.
 const PLOT_THEME = Theme(
     fontsize = 18,
-    Lines    = (linewidth = 2,),
-    Scatter  = (markersize = 10,),
-    Axis     = (
-        xlabelsize     = 22,
-        ylabelsize     = 22,
+    Lines = (linewidth = 2,),
+    Scatter = (markersize = 10,),
+    Axis = (
+        xlabelsize = 22,
+        ylabelsize = 22,
         xticklabelsize = 16,
         yticklabelsize = 16,
-        titlesize      = 20,
-    ),
+        titlesize = 20
+    )
 )
 
 set_theme!(PLOT_THEME)
-
 
 # The degenerate Lagrangians make some of the methods diverge, and the Newton solver then
 # fails its line search in every iteration of every time step — the last CI run to see them
@@ -93,7 +92,7 @@ const QUIET_LOG_COUNT = Ref(0)
 # `SimpleSolvers` rate-limits them to a handful per session.
 const SOLVER_VERBOSITY = Ref(1)
 
-struct QuietLogger{L<:AbstractLogger} <: AbstractLogger
+struct QuietLogger{L <: AbstractLogger} <: AbstractLogger
     parent::L
 end
 
@@ -107,8 +106,9 @@ end
 
 Logging.min_enabled_level(logger::QuietLogger) = Logging.min_enabled_level(logger.parent)
 Logging.catch_exceptions(logger::QuietLogger) = Logging.catch_exceptions(logger.parent)
-Logging.handle_message(logger::QuietLogger, args...; kwargs...) =
+function Logging.handle_message(logger::QuietLogger, args...; kwargs...)
     Logging.handle_message(logger.parent, args...; kwargs...)
+end
 
 # Turn off the solver warnings and install the filter for the plotting ones. Called by the
 # weave driver, not on load, so that interactive sessions keep the warnings unless they ask
@@ -117,7 +117,6 @@ function quiet_solver_warnings!()
     SOLVER_VERBOSITY[] = 0
     global_logger(QuietLogger(global_logger()))
 end
-
 
 # Integrate an IDAE with a SPARK/VSPARK method, collecting the internal and
 # projection stage variables (Qi,Pi,Vi,Φi,Qp,Pp,Λp,Φp) alongside the solution.
@@ -171,23 +170,27 @@ end
 # are s = 3 and s = 5), and holding GeometricIntegrators at 0.17 while raising
 # GeometricIntegratorsBase to 0.5.3 reproduces the old failures exactly.
 function integrate_spark(idae, method)
-    int     = GIB.GeometricIntegrator(idae, method; f_abstol=1E-14, f_reltol=1E-14,
-                                      verbosity=SOLVER_VERBOSITY[], warn_iterations=0)
-    sol     = GIB.Solution(idae)
+    int = GIB.GeometricIntegrator(idae, method; f_abstol = 1E-14, f_reltol = 1E-14,
+        verbosity = SOLVER_VERBOSITY[], warn_iterations = 0)
+    sol = GIB.Solution(idae)
     solstep = GIB.solutionstep(int, sol[0])
-    state   = GIB.current(solstep)
+    state = GIB.current(solstep)
 
     internal = GIB.internal(solstep)
-    S  = length(internal.Qi)
-    R  = length(internal.Qp)
-    D  = length(sol.q[0])
+    S = length(internal.Qi)
+    R = length(internal.Qp)
+    D = length(sol.q[0])
     nt = GIB.ntime(sol)
 
     series() = DataSeries(zeros(D), nt)
-    Qi = [series() for _ in 1:S]; Pi = [series() for _ in 1:S]
-    Vi = [series() for _ in 1:S]; Φi = [series() for _ in 1:S]
-    Qp = [series() for _ in 1:R]; Pp = [series() for _ in 1:R]
-    Λp = [series() for _ in 1:R]; Φp = [series() for _ in 1:R]
+    Qi = [series() for _ in 1:S]
+    Pi = [series() for _ in 1:S]
+    Vi = [series() for _ in 1:S]
+    Φi = [series() for _ in 1:S]
+    Qp = [series() for _ in 1:R]
+    Pp = [series() for _ in 1:R]
+    Λp = [series() for _ in 1:R]
+    Φp = [series() for _ in 1:R]
 
     last_good = 0
     err = nothing
@@ -204,12 +207,16 @@ function integrate_spark(idae, method)
 
             ii = GIB.internal(solstep)
             for i in 1:S
-                Qi[i][n] = copy(ii.Qi[i]); Pi[i][n] = copy(ii.Pi[i])
-                Vi[i][n] = copy(ii.Vi[i]); Φi[i][n] = copy(ii.Φi[i])
+                Qi[i][n] = copy(ii.Qi[i])
+                Pi[i][n] = copy(ii.Pi[i])
+                Vi[i][n] = copy(ii.Vi[i])
+                Φi[i][n] = copy(ii.Φi[i])
             end
             for i in 1:R
-                Qp[i][n] = copy(ii.Qp[i]); Pp[i][n] = copy(ii.Pp[i])
-                Λp[i][n] = copy(ii.Λp[i]); Φp[i][n] = copy(ii.Φp[i])
+                Qp[i][n] = copy(ii.Qp[i])
+                Pp[i][n] = copy(ii.Pp[i])
+                Λp[i][n] = copy(ii.Λp[i])
+                Φp[i][n] = copy(ii.Φp[i])
             end
 
             copy!(sol, state, n)
@@ -221,14 +228,14 @@ function integrate_spark(idae, method)
 
     # pad the state after the last good step so downstream invariant computations
     # (energy / momentum error over the full solution) never see uninitialized data
-    for n in (last_good+1):nt
+    for n in (last_good + 1):nt
         sol.q[n] = copy(sol.q[last_good])
         sol.p[n] = copy(sol.p[last_good])
     end
 
-    (sol, (Qi=Qi, Pi=Pi, Vi=Vi, Φi=Φi, Qp=Qp, Pp=Pp, Λp=Λp, Φp=Φp), last_good, err)
+    (sol, (Qi = Qi, Pi = Pi, Vi = Vi, Φi = Φi, Qp = Qp, Pp = Pp, Λp = Λp, Φp = Φp),
+        last_good, err)
 end
-
 
 # Integrate an IDAE step by step *without* recording the stage variables, for the Poincaré
 # invariants below. `integrate_spark` keeps eight `DataSeries` of stages per run, which is what the
@@ -236,12 +243,12 @@ end
 # identical to it, down to the partial-result contract: a crash keeps the solution up to the last
 # successful time step, and the steps after it are padded with the last good state.
 function integrate_partial(idae, method)
-    int     = GIB.GeometricIntegrator(idae, method; f_abstol=1E-14, f_reltol=1E-14,
-                                      verbosity=SOLVER_VERBOSITY[], warn_iterations=0)
-    sol     = GIB.Solution(idae)
+    int = GIB.GeometricIntegrator(idae, method; f_abstol = 1E-14, f_reltol = 1E-14,
+        verbosity = SOLVER_VERBOSITY[], warn_iterations = 0)
+    sol = GIB.Solution(idae)
     solstep = GIB.solutionstep(int, sol[0])
-    state   = GIB.current(solstep)
-    nt      = GIB.ntime(sol)
+    state = GIB.current(solstep)
+    nt = GIB.ntime(sol)
 
     last_good = 0
     err = nothing
@@ -263,7 +270,7 @@ function integrate_partial(idae, method)
         err = ex
     end
 
-    for n in (last_good+1):nt
+    for n in (last_good + 1):nt
         sol.q[n] = copy(sol.q[last_good])
         sol.p[n] = copy(sol.p[last_good])
     end
@@ -271,15 +278,13 @@ function integrate_partial(idae, method)
     (sol, last_good, err)
 end
 
-
 # Short, human-readable one-line description of a crash (no stack trace).
 function _failure_message(err)
-    err === :nan                      && return "NaNs detected in the solution"
-    err isa NonlinearSolverException  && return "solver error – " * err.msg
-    err isa DomainError               && return "domain error"
+    err === :nan && return "NaNs detected in the solution"
+    err isa NonlinearSolverException && return "solver error – " * err.msg
+    err isa DomainError && return "domain error"
     return string(nameof(typeof(err)))
 end
-
 
 # Save the figure produced by `plot` as `<dir>/<file><suffix><fig_suff>`. A failure is
 # reported but not propagated: one diagnostic that cannot be plotted (which happens for
@@ -289,16 +294,17 @@ function _save_plot(plot, dir, file, suffix, fig_suff)
         save(dir * "/" * file * suffix * fig_suff, plot())
     catch ex
         show(stdout, "text/markdown",
-             Markdown.parse("**Plotting $(file)$(suffix) failed: $(_failure_message(ex)).**"))
+            Markdown.parse("**Plotting $(file)$(suffix) failed: $(_failure_message(ex)).**"))
         _linebreak(stdout)
         @warn("Plotting $(file)$(suffix) failed: $(_failure_message(ex))")
     end
 end
 
-
-_arr_str(a) = latexify(a; env=:mdtable, latex=false, side=collect(axes(a,1)), head=collect(axes(a,2)))
+function _arr_str(a)
+    latexify(a; env = :mdtable, latex = false,
+        side = collect(axes(a, 1)), head = collect(axes(a, 2)))
+end
 _linebreak(io) = show(io, "text/markdown", MD(Paragraph([LineBreak()])))
-
 
 function write_symplecticity(method, dir, file, name)
     if !isdir(dir)
@@ -307,7 +313,7 @@ function write_symplecticity(method, dir, file, name)
 
     symp_file = dir * "/" * file * ".md"
 
-    tab       = tableau(method)
+    tab = tableau(method)
     symp_cond = GIB.symplecticity_conditions(tab)
     symp_arrs = SPARK.check_symplecticity(tab)
 
@@ -324,9 +330,7 @@ function write_symplecticity(method, dir, file, name)
             _linebreak(f)
         end
     end
-
 end
-
 
 # Reference a figure, but only if it was actually produced: a run that crashed early has no
 # energy drift data, and one that crashed on the very first step has no figures at all.
@@ -341,17 +345,16 @@ function _plot_figure_md(file, name, filename)
     true
 end
 
-
 # Write the page collecting all figures of one run. Must be called *after* `run_spark`,
 # so that the figures it references already exist on disk.
 function write_plots(method, dir, file, name, fig_suff)
-
     tab = tableau(method)
     plot_file = file * ".md"
     omitted = 0
 
     open(plot_file, "w") do f
-        figure(suffix) = _plot_figure_md(f, name, "$(dir)/$(file)$(suffix)$(fig_suff)") || (omitted += 1)
+        figure(suffix) = _plot_figure_md(f, name, "$(dir)/$(file)$(suffix)$(fig_suff)") ||
+                         (omitted += 1)
 
         show(f, "text/markdown", Markdown.parse("# $name"))
         _linebreak(f)
@@ -385,18 +388,19 @@ function write_plots(method, dir, file, name, fig_suff)
         end
     end
 
-    omitted > 0 && @warn("Omitted $(omitted) figures from $(plot_file) that were not produced")
+    omitted > 0 &&
+        @warn("Omitted $(omitted) figures from $(plot_file) that were not produced")
 
     nothing
 end
 
-
 function _plot(sol, stages, equ, dir, file, fig_suff, last_good)
-    nt     = ntime(sol)
+    nt = ntime(sol)
     ntplot = last_good ≥ nt ? (:auto) : last_good
 
     # All GeometricProblems recipes set their own x-limits to the plotted time range.
-    _save_plot(() -> plot_energy_error(sol; latex=false, nt=ntplot), dir, file, "_energy_error", fig_suff)
+    _save_plot(() -> plot_energy_error(sol; latex = false, nt = ntplot),
+        dir, file, "_energy_error", fig_suff)
 
     # Drift is an interval-based diagnostic: `plot_energy_drift` splits the solution into ten
     # intervals and its `nt` counts those, not time steps. Show only the intervals completed
@@ -404,34 +408,42 @@ function _plot(sol, stages, equ, dir, file, fig_suff, last_good)
     # show and its degenerate x-range throws. Solutions shorter than ten steps have no
     # intervals at all and make the recipe divide by zero (which happens in local tests only).
     interval = max(div(nt, 10), 1)
-    ntdrift  = last_good ≥ nt ? (:auto) : div(last_good, interval)
+    ntdrift = last_good ≥ nt ? (:auto) : div(last_good, interval)
 
     if nt ≥ 10 && (ntdrift === :auto || ntdrift ≥ 2)
-        _save_plot(() -> plot_energy_drift(sol; latex=false, nt=ntdrift), dir, file, "_energy_drift", fig_suff)
+        _save_plot(() -> plot_energy_drift(sol; latex = false, nt = ntdrift),
+            dir, file, "_energy_drift", fig_suff)
     end
 
-    _save_plot(() -> plot_constraint_error(sol; latex=false, nt=ntplot), dir, file, "_constraint_error", fig_suff)
+    _save_plot(() -> plot_constraint_error(sol; latex = false, nt = ntplot),
+        dir, file, "_constraint_error", fig_suff)
 
-    _save_plot(() -> plot_lagrange_multiplier(sol; latex=false, nt=ntplot), dir, file, "_lambda", fig_suff)
+    _save_plot(() -> plot_lagrange_multiplier(sol; latex = false, nt = ntplot),
+        dir, file, "_lambda", fig_suff)
 
     if stages !== nothing
         for i in eachindex(stages.Φi)
-            _save_plot(() -> plot_constraint_error(sol.t, stages.Φi[i]; latex=false, nt=ntplot, plot_title="Φi,$(i)"),
-                       dir, file, "_constraint_error_phi_i$(i)", fig_suff)
+            _save_plot(
+                () -> plot_constraint_error(sol.t, stages.Φi[i]; latex = false,
+                    nt = ntplot, plot_title = "Φi,$(i)"),
+                dir, file, "_constraint_error_phi_i$(i)", fig_suff)
         end
 
         for i in eachindex(stages.Φp)
-            _save_plot(() -> plot_constraint_error(sol.t, stages.Φp[i]; latex=false, nt=ntplot, plot_title="Φp,$(i)"),
-                       dir, file, "_constraint_error_phi_p$(i)", fig_suff)
+            _save_plot(
+                () -> plot_constraint_error(sol.t, stages.Φp[i]; latex = false,
+                    nt = ntplot, plot_title = "Φp,$(i)"),
+                dir, file, "_constraint_error_phi_p$(i)", fig_suff)
         end
 
         for i in eachindex(stages.Λp)
-            _save_plot(() -> plot_lagrange_multiplier(sol.t, stages.Λp[i]; latex=false, nt=ntplot, plot_title="Λp,$(i)"),
-                       dir, file, "_lambda_p$(i)", fig_suff)
+            _save_plot(
+                () -> plot_lagrange_multiplier(sol.t, stages.Λp[i]; latex = false,
+                    nt = ntplot, plot_title = "Λp,$(i)"),
+                dir, file, "_lambda_p$(i)", fig_suff)
         end
     end
 end
-
 
 function run_spark(idae, method, dir, file, fig_suff, phi_average)
     if !isdir(dir)
@@ -442,13 +454,14 @@ function run_spark(idae, method, dir, file, fig_suff, phi_average)
 
     if err !== nothing
         show(stdout, "text/markdown",
-             Markdown.parse("**Simulation crashed after $(last_good) of $(ntime(sol)) time steps: $(_failure_message(err)).**"))
+            Markdown.parse("**Simulation crashed after $(last_good) of $(ntime(sol)) time steps: $(_failure_message(err)).**"))
         _linebreak(stdout)
         @warn("Simulation crashed after $(last_good) of $(ntime(sol)) time steps: $(_failure_message(err))")
     end
 
     if phi_average !== nothing && stages !== nothing
-        push!(stages.Φp, DataSeries(phi_average([parent(stages.Φp[i]) for i in eachindex(stages.Φp)])))
+        push!(stages.Φp, DataSeries(phi_average([parent(stages.Φp[i])
+                                                 for i in eachindex(stages.Φp)])))
     end
 
     # Plot whatever was computed (the trajectory and stages up to the last good step).
@@ -463,13 +476,11 @@ function run_spark(idae, method, dir, file, fig_suff, phi_average)
     end
 end
 
-
 function run_list(idae, name, list, plot_dir = PLOT_DIR, symp_dir = SYMP_DIR;
-                    fig_suff = ".png", phi_average = nothing)
-
+        fig_suff = ".png", phi_average = nothing)
     for run in list
         method = run[1]
-        file   = run[2]
+        file = run[2]
 
         write_symplecticity(method, symp_dir, file, name)
 
@@ -489,7 +500,8 @@ function run_list(idae, name, list, plot_dir = PLOT_DIR, symp_dir = SYMP_DIR;
         write_plots(method, plot_dir, file, name, fig_suff)
 
         overview = "$plot_dir/$file$fig_suff"
-        isfile(overview) && show(stdout, "text/markdown", Markdown.parse("![$name]($overview)"))
+        isfile(overview) &&
+            show(stdout, "text/markdown", Markdown.parse("![$name]($overview)"))
 
         # Each run leaves a couple of dozen Makie figures and a full set of stage data
         # series behind; collecting them here keeps the peak footprint of a whole method
@@ -504,7 +516,6 @@ function run_list(idae, name, list, plot_dir = PLOT_DIR, symp_dir = SYMP_DIR;
     nothing
 end
 
-
 # The ensemble of trajectories that advects the sampled loop or surface.
 #
 # `PoincareInvariants.PIEnsembleProblem`, which the SRK and DVI companion packages use, covers
@@ -516,10 +527,10 @@ end
 # one-form, which is what a degenerate Lagrangian needs — the momentum is not free, it is ϑ(q).
 function pi_ensemble(idae, pinv, init)
     points = getpoints(init, pinv)
-    equ    = equation(idae)
-    t₀     = timespan(idae)[begin]
-    par    = parameters(idae)
-    nλ     = length(idae.ics.λ)
+    equ = equation(idae)
+    t₀ = timespan(idae)[begin]
+    par = parameters(idae)
+    nλ = length(idae.ics.λ)
 
     ics = map(axes(points, 1)) do i
         q = collect(view(points, i, :))
@@ -531,7 +542,6 @@ function pi_ensemble(idae, pinv, init)
 
     EnsembleProblem(equ, timespan(idae), timestep(idae), ics, par)
 end
-
 
 # Advect the sampled loop or surface and evaluate the Poincaré invariant along the way.
 #
@@ -563,7 +573,6 @@ function invariant_error(pinv, idae, method, init)
     (ts, compute!(pinv, trajectories, ts, parameters(idae)), last_good, ntime(sols[begin]))
 end
 
-
 # Restrict a problem to the first `T` units of its time interval, keeping its time step, so that
 # the two invariants of a run can be evaluated over different spans. `nothing` leaves the problem
 # alone, and so does a `T` the problem does not reach — which is what keeps the short runs of the
@@ -575,15 +584,14 @@ function _horizon(prob, T)
     T ≥ t₁ - t₀ ? prob : similar(prob; timespan = (t₀, t₀ + T))
 end
 
-
 # Relative error of a Poincaré invariant over time, in the style of
 # `PoincareInvariants.plot_invariant`: linear axes, scatter, dashed zero line. That function
 # cannot be used directly, as it takes an `EnsembleSolution`, which the per-member integration
 # above deliberately does not build.
 function plot_invariant_error(ts, Is, symbol, title)
     fig = Figure()
-    ax  = Axis(fig[1, 1]; xlabel = "t", title = title,
-               ylabel = "Relative Error ($(symbol)(t)-$(symbol)(0))/$(symbol)(0)")
+    ax = Axis(fig[1, 1]; xlabel = "t", title = title,
+        ylabel = "Relative Error ($(symbol)(t)-$(symbol)(0))/$(symbol)(0)")
 
     hlines!(ax, [0.0]; color = :gray, linestyle = :dash)
     scatter!(ax, ts, (Is .- Is[begin]) ./ Is[begin])
@@ -592,7 +600,6 @@ function plot_invariant_error(ts, Is, symbol, title)
     fig
 end
 
-
 # The first and second Poincaré invariant of every method in `list`, over the same time step as
 # the trajectory diagnostics of `run_list` but a much shorter time interval: one run advects a
 # few hundred trajectories instead of one, so the time span is set by the problem module's
@@ -600,23 +607,24 @@ end
 #
 # `spec` is a named tuple `(loop, surface, first, second)` of the problem's phase space
 # parameterisations and invariant constructors, all four supplied by GeometricProblems, and bound
-# by the problem modules in `src/<problem>.jl`.
+# by the problem modules in `src/<problem>.jl`. A problem whose calibration differs from the
+# defaults below adds `nloop`, `nsurface` or `t_2nd` to its `spec`.
 function run_poincare(spec, idae, name, list, plot_dir = PLOT_DIR;
-                        fig_suff = ".png", nloop = NLOOP, nsurface = NSURFACE,
-                        t_2nd = T_POINCARE_2ND)
-
+        fig_suff = ".png", nloop = get(spec, :nloop, NLOOP),
+        nsurface = get(spec, :nsurface, NSURFACE),
+        t_2nd = get(spec, :t_2nd, T_POINCARE_2ND))
     isdir(plot_dir) || mkpath(plot_dir)
 
     # One invariant object for the whole list: it depends on the problem's one- or two-form and on
     # the number of sample points only, not on the method that advects those points. The last
     # element is the time interval to evaluate it over, `nothing` meaning the problem's own; see
     # `T_POINCARE_2ND` for why the second invariant gets a shorter one.
-    invariants = (("_poincare_1st", "I₁", spec.first(nloop),     spec.loop,    nothing),
-                  ("_poincare_2nd", "I₂", spec.second(nsurface), spec.surface, t_2nd))
+    invariants = (("_poincare_1st", "I₁", spec.first(nloop), spec.loop, nothing),
+        ("_poincare_2nd", "I₂", spec.second(nsurface), spec.surface, t_2nd))
 
     for run in list
         method = run[1]
-        file   = run[2]
+        file = run[2]
 
         headline = tableau(method).name
 
@@ -630,7 +638,7 @@ function run_poincare(spec, idae, name, list, plot_dir = PLOT_DIR;
 
             if result === nothing
                 show(stdout, "text/markdown",
-                     Markdown.parse("**No $(symbol): the ensemble crashed on its first time step.**"))
+                    Markdown.parse("**No $(symbol): the ensemble crashed on its first time step.**"))
                 _linebreak(stdout)
                 continue
             end
@@ -639,13 +647,13 @@ function run_poincare(spec, idae, name, list, plot_dir = PLOT_DIR;
 
             if last_good < nt
                 show(stdout, "text/markdown",
-                     Markdown.parse("**$(symbol) shown over the first $(last_good) of $(nt) time steps: " *
-                                    "at least one member of the ensemble crashed.**"))
+                    Markdown.parse("**$(symbol) shown over the first $(last_good) of $(nt) time steps: " *
+                                   "at least one member of the ensemble crashed.**"))
                 _linebreak(stdout)
             end
 
             _save_plot(() -> plot_invariant_error(ts, Is, symbol, string(headline)),
-                       plot_dir, file, suffix, fig_suff)
+                plot_dir, file, suffix, fig_suff)
 
             _plot_figure_md(stdout, name, "$plot_dir/$file$suffix$fig_suff")
         end
