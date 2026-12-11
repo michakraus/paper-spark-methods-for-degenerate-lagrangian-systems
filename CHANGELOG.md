@@ -37,25 +37,28 @@ failure this prevents.
   Measured with GeometricIntegrators 0.19.1 and GeometricProblems 0.10.3 from the branch of the
   guiding-centre pull request, 108 methods, every run complete. The orders are those between
   h = 0.1 and 0.05:
-  - **No method conserves I₁ or I₂ on this problem.** Every defect above the round-off floor
-    (about 1e-13 for I₁, 1e-12 for I₂) falls with h at an integer order:
+  - **No method conserves I₁ or I₂ on this problem.** Every defect more than ten times the
+    round-off floor (about 1e-13 for I₁, 1e-12 for I₂) falls with h at an integer order. The
+    orders are those of I₁; I₂ reaches its floor sooner, and its order differs by up to 0.8:
     - GLRK(s) SPARK at 2s for s = 1, 2, 3 (1.2e-2, 3.3e-6, 4.7e-11 at h = 0.1), and the Lobatto
       IIIA-IIIB-IIIC and IIIA-IIIB-IIID SPARK methods with s stages at 2s - 2 for s = 2, 3, 4;
     - GLVPRK(1, 2) at 2 and GLVPRK(3, 4) at 4;
-    - the internal-stage and midpoint projections at 2, 4, 4 and 6, for GLRK(s) with s = 1 to 4
-      and for the Lobatto bases with s = 2 to 5;
+    - the internal-stage and midpoint projections at 2, 4, 4 and 6, for GLRK(s) with s = 1 to 4,
+      and the midpoint projections of the Lobatto bases with s = 2 to 5 at the same orders;
     - the Lobatto IIIA-IIIB, IIIB-IIIA and symmetric projections at 4 and 6 for GLRK(1, 2) and
       the Lobatto bases with s = 2, 3, and at the floor for larger s. The modified Lobatto
       projections of the Lobatto bases are the exception: 4, 5 and 6 for s = 2, 3, 4.
 
-    I₁ and I₂ have the same defect to two digits for every method above the floor.
+    I₁ and I₂ have the same defect to within 2 % for every method above the floor.
   - **The constraint residual is 5e-15 to 7e-14 for every method except GLVPRK**, whose residual
     is 5.4e-3, 1.2e-3, 1.8e-7 and 2.9e-8 for s = 1 to 4.
   - **The error in q converges at the order of the invariant defect** for the SPARK, GLVPRK,
-    internal-stage and midpoint methods, so the order is lower than that of the base tableau
-    for GLVPRK(2) to (4) and for the projections of GLRK(3). For the Lobatto and symmetric
-    projections the error converges one or two orders below the defect: at 2 and 4 for GLRK(1)
-    and GLRK(2), where the defect converges at 4 and 6.
+    internal-stage and midpoint methods wherever it exceeds 1e-11 at h = 0.1, so the order is
+    lower than that of the base tableau for GLVPRK(2) to (4), for the projections of GLRK(3) and
+    for the midpoint projections of the Lobatto bases with s = 4. For the Lobatto and symmetric
+    projections of GLRK(1, 2) and of the Lobatto bases with s = 2, 3, the error converges one or
+    two orders below the defect: at 2 and 4 for GLRK(1) and GLRK(2), where the defect converges
+    at 4 and 6.
 
 - **Coverage is uploaded to Codecov** from the `1` Linux job; there was no coverage before.
   `codecov.yml` sets the project and patch checks to a 1 % threshold.

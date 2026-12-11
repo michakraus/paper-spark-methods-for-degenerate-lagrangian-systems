@@ -39,18 +39,24 @@ end
 
 @testset "Poincaré invariants — $(label)" for (label, (problem, run)) in problems
     # Counts given through the spec, not as keywords: this is the path the calibrated `nloop` of
-    # `PI_SPEC` takes. 45 = 9·10/2 is a Padua number.
-    spec = merge(PI_SPEC, (nloop = 16, nsurface = 45))
+    # `PI_SPEC` takes. 45 = 9·10/2 is a Padua number. The wrapped constructors record the counts
+    # that `run_poincare` passes them.
+    counts = Int[]
+    spec = merge(PI_SPEC,
+        (nloop = 16, nsurface = 45,
+            first = n -> (push!(counts, n); PI_SPEC.first(n)),
+            second = n -> (push!(counts, n); PI_SPEC.second(n))))
 
     mktempdir() do dir
         redirect_stdout(devnull) do
             run_poincare(spec, problem, :test, (run,), dir)
         end
+        @test counts == [16, 45]
         @test isfile(joinpath(dir, run[2] * "_poincare_1st.png"))
         @test isfile(joinpath(dir, run[2] * "_poincare_2nd.png"))
     end
 
-    ts, Is, last_good, ntotal = invariant_error(PI_SPEC.first(16), problem, run[1], PI_SPEC.loop)
+    _, Is, last_good, ntotal = invariant_error(PI_SPEC.first(16), problem, run[1], PI_SPEC.loop)
     @test last_good == ntotal == NT_TEST
     @test all(isfinite, Is)
     @test !iszero(Is[begin])

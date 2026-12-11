@@ -26,10 +26,11 @@ using GeometricProblems.GuidingCenter4d: plot_solution, plot_phase_portrait, plo
 #     loop points   100       200       400       800
 #     ΔI₁/I₁        9.5e-12   5.3e-12   2.5e-12   1.6e-12
 #
-# The smallest defect above the round-off floor at Δt = 0.1 is 4.6e-11 (GLRK(2) with the
-# Lobatto IIIA-IIIB projection, t ∈ [0, 10]), so 400 points keep the quadrature a factor
-# 20 below it. The surface keeps the defaults, 351 points over t ∈ [0, 20]: there the exact
-# flow changes I₂ by 1.4e-12, and by at most 6e-11 over t ∈ [0, 100] for 91 to 561 points.
+# The smallest defect that converges at an integer order at Δt = 0.1 is 3.0e-11 (Lobatto
+# IIIA-IIIB(4) with the modified Lobatto IIIA-IIIB projection, t ∈ [0, 10]), so 400 points keep
+# the quadrature a factor 12 below it. The surface keeps the defaults, 351 points over
+# t ∈ [0, 20]: there the exact flow changes I₂ by 1.4e-12, and by at most 6e-11 over
+# t ∈ [0, 100] for 91 to 561 points.
 const PI_SPEC = (loop = GuidingCenter4d.f_loop,
     surface = GuidingCenter4d.f_surface,
     first = GuidingCenter4d.poincare_invariant_1st,
