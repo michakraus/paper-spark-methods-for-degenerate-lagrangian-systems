@@ -15,12 +15,13 @@ using SparkMethodsForDegenerateLagrangianSystems
 # plan rounds any other count up to one anyway.
 import SparkMethodsForDegenerateLagrangianSystems as SPARK
 using GeometricProblems.LotkaVolterra2dSingular: f_loop, f_surface,
-                                                 poincare_invariant_1st, poincare_invariant_2nd
+                                                 poincare_invariant_1st,
+                                                 poincare_invariant_2nd
 
-const PI_SPEC_TEST = (loop    = f_loop,
-                      surface = f_surface,
-                      first   = poincare_invariant_1st,
-                      second  = poincare_invariant_2nd)
+const PI_SPEC_TEST = (loop = f_loop,
+    surface = f_surface,
+    first = poincare_invariant_1st,
+    second = poincare_invariant_2nd)
 
 const NLOOP_TEST = 16
 const NSURFACE_TEST = 45
@@ -28,9 +29,10 @@ const NT_TEST = 3
 
 const pi_problems = (
     "variational IDAE" => (idaeproblem(; timestep = Δt, timespan = (0.0, NT_TEST * Δt)),
-                           tableaus_vspark_midpoint_projection()[1]),
-    "SPARK-split IDAE" => (idaeproblem_spark(; timestep = Δt, timespan = (0.0, NT_TEST * Δt)),
-                           tableaus_spark_glrk()[1]),
+        tableaus_vspark_midpoint_projection()[1]),
+    "SPARK-split IDAE" =>
+        (idaeproblem_spark(; timestep = Δt, timespan = (0.0, NT_TEST * Δt)),
+            tableaus_spark_glrk()[1])
 )
 
 @testset "Poincaré invariants — $(label)" for (label, (problem, run)) in pi_problems
@@ -38,7 +40,7 @@ const pi_problems = (
 
     mktempdir() do dir
         SPARK.run_poincare(PI_SPEC_TEST, problem, :test, (run,), dir;
-                           nloop = NLOOP_TEST, nsurface = NSURFACE_TEST)
+            nloop = NLOOP_TEST, nsurface = NSURFACE_TEST)
 
         @test isfile(joinpath(dir, run[2] * "_poincare_1st.png"))
         @test isfile(joinpath(dir, run[2] * "_poincare_2nd.png"))
