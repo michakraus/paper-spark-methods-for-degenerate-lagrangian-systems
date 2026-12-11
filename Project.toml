@@ -19,12 +19,12 @@ Weave = "44d3d7a6-8a23-5bf8-98c5-b353f8df5ec9"
 [compat]
 CairoMakie = "0.15"
 Documenter = "1"
-# These three move together: GeometricIntegrators 0.19 requires GeometricIntegratorsBase 0.7,
+# These three move together: GeometricIntegrators 0.20 requires GeometricIntegratorsBase 0.7.2,
 # and both require SimpleSolvers 0.14.1.
 # GeometricIntegratorsBase adds `f_stall_window = 50` to `default_options` and merges it into
 # whatever `integrate_spark` passes; see the note above that function in `src/common.jl`.
-GeometricIntegrators = "0.19"
-GeometricIntegratorsBase = "0.7"
+GeometricIntegrators = "0.20"
+GeometricIntegratorsBase = "0.7.2"
 GeometricProblems = "0.10"
 Latexify = "0.16"
 Logging = "1"
