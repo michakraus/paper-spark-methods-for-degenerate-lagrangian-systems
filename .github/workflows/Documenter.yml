@@ -36,6 +36,7 @@ jobs:
         problem:
           - lotka-volterra-2d
           - massless-charged-particle
+          - guiding-center-4d
         page:
           - glvprk
           - glspark

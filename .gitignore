@@ -28,6 +28,10 @@ docs/build/
 docs/site/
 docs/src/lotka-volterra-2d/
 docs/src/massless-charged-particle/
+docs/src/guiding-center-4d/
+
+# The output of the scripts in `scripts/`
+results/
 
 # The default output directories, `PLOT_DIR` and `SYMP_DIR` in the problem files,
 # at whatever depth a run creates them

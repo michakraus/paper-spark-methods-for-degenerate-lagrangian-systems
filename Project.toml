@@ -33,3 +33,8 @@ PoincareInvariants = "0.5.1"
 SimpleSolvers = "0.14.1"
 Weave = "0.10.11"
 julia = "1.12"
+
+# `GuidingCenter4d` is not in a GeometricProblems release yet. Until it is, the package comes from
+# the branch of its pull request; the release replaces this entry with a `[compat]` bound.
+[sources]
+GeometricProblems = {url = "https://github.com/JuliaGNI/GeometricProblems.jl", rev = "feature/guiding-center-4d"}

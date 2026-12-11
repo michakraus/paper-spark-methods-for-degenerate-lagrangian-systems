@@ -22,7 +22,8 @@ using Weave
 # problem name (in `src/`, `weave/` and `docs/src/`) → module defined by `src/<problem>.jl`
 const PROBLEMS = (
     "lotka-volterra-2d" => :LotkaVolterra2dSingularSPARK,
-    "massless-charged-particle" => :MasslessChargedParticleSPARK
+    "massless-charged-particle" => :MasslessChargedParticleSPARK,
+    "guiding-center-4d" => :GuidingCenter4dSPARK
 )
 
 # page name → `weave/<problem>-spark-<page>.jmd`

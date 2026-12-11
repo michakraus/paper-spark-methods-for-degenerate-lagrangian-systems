@@ -35,6 +35,17 @@ This packages serves to document the examples from the paper *SPARK Methods for 
 * [Midpoint Projection](massless-charged-particle/massless-charged-particle-spark-pmidpoint.md)
 * [Symmetric Projection](massless-charged-particle/massless-charged-particle-spark-psymmetric.md)
 
+### Guiding-Centre Dynamics in 4d
+
+* [Gauss-Legendre VPRK Methods](guiding-center-4d/guiding-center-4d-spark-glvprk.md)
+* [Gauss-Legendre SPARK Methods](guiding-center-4d/guiding-center-4d-spark-glspark.md)
+* [Gauss-Lobatto SPARK Methods](guiding-center-4d/guiding-center-4d-spark-lobspark.md)
+* [Internal Stage Projection](guiding-center-4d/guiding-center-4d-spark-pinternal.md)
+* [Lobatto Projections • Definition 1](guiding-center-4d/guiding-center-4d-spark-plobatto1.md)
+* [Lobatto Projections • Definition 2](guiding-center-4d/guiding-center-4d-spark-plobatto2.md)
+* [Midpoint Projection](guiding-center-4d/guiding-center-4d-spark-pmidpoint.md)
+* [Symmetric Projection](guiding-center-4d/guiding-center-4d-spark-psymmetric.md)
+
 ## References
 
 * Michael Kraus. SPARK Methods for Degenerate Lagrangian Systems.
