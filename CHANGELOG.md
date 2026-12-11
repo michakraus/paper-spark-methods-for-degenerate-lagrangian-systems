@@ -22,9 +22,8 @@ failure this prevents.
   pages and 1000 for the Poincaré invariants. New files: `src/guiding-center-4d.jl`,
   `weave/guiding-center-4d.jl` and its eight pages, the `gc4d` target of the `Makefile`, the
   section of `docs/make.jl` and `docs/src/index.md`, and the problem in `docs/weave.jl`,
-  `docs/Makefile` and the matrix of `Documenter.yml`. GeometricProblems comes from commit
-  6c346479 of its pull request, JuliaGNI/GeometricProblems.jl#139, through `[sources]`, until a
-  release has the problem.
+  `docs/Makefile` and the matrix of `Documenter.yml`. GeometricProblems 0.10.4, the floor of its
+  `[compat]` bound, is the first release with the problem.
 - **`run_poincare` takes a problem's own `nloop`, `nsurface` and `t_2nd` from its `PI_SPEC`**,
   and falls back to `NLOOP`, `NSURFACE` and `T_POINCARE_2ND`. The guiding-centre problem sets
   `nloop = 400`. On the exact flow (Gauss(4), h = 0.05), the relative change of I₁ over
@@ -38,7 +37,9 @@ failure this prevents.
   writes a CSV file into `--results-dir` (default `results/`) and prints a table.
   Measured twice, 108 methods each time, every run complete: with GeometricIntegrators 0.19.1
   and GeometricProblems at commit b6bc19ff, and with GeometricIntegrators 0.20.0 and
-  GeometricProblems at commit 6c346479. The two tables agree in every printed digit. The orders
+  GeometricProblems at commit 6c346479, both of JuliaGNI/GeometricProblems.jl#139. The two tables
+  agree in every printed digit. Release 0.10.4 evaluates the right-hand sides on tuples rather than
+  arrays; the measurements are not repeated with 0.10.4. The orders
   are those between h = 0.1 and 0.05:
   - **No method conserves I₁ or I₂ on this problem.** Every defect more than ten times the
     round-off floor (about 1e-13 for I₁, 1e-12 for I₂) falls with h at an integer order. The
@@ -106,10 +107,10 @@ failure this prevents.
   and `GeometricProblems` entries are removed: a dependency of the root `Project.toml` takes its
   bound from the root only, so the test environment resolves exactly what users resolve.
 - **The dependency bounds are GeometricIntegrators 0.20, GeometricIntegratorsBase 0.7.2,
-  GeometricProblems 0.10, PoincareInvariants 0.5.1 and SimpleSolvers 0.14.1.** The floors of
+  GeometricProblems 0.10.4, PoincareInvariants 0.5.1 and SimpleSolvers 0.14.1.** The floors of
   PoincareInvariants and SimpleSolvers are the releases that take GeometricBase 0.15, which
   declares its stubs public and requires Julia 1.11. GeometricIntegrators 0.20 and
-  GeometricProblems 0.10 are the latest releases, and the floor of GeometricIntegratorsBase is the
+  GeometricProblems 0.10.4 are the latest releases, and the floor of GeometricIntegratorsBase is the
   release that GeometricIntegrators 0.20 requires. Compat-only; nothing in `src/`, `test/`, `docs/`
   or `weave/` changes. The breaking change of GeometricIntegrators 0.19 and GeometricIntegratorsBase
   0.7, which the bounds keep, exchanges the symplectic Euler letters A and B, and no method used
