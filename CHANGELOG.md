@@ -36,9 +36,10 @@ failure this prevents.
   h = 0.1, 0.05, 0.025, the relative errors of H and Pζ, the residual ‖p − ϑ(q)‖∞, and the
   relative change of I₁ (400 points) and I₂ (351 points) over t ∈ [0, 10] for h = 0.1, 0.05. It
   writes a CSV file into `--results-dir` (default `results/`) and prints a table.
-  Measured with GeometricIntegrators 0.19.1 and GeometricProblems 0.10.3 from the branch of the
-  guiding-centre pull request, 108 methods, every run complete. The orders are those between
-  h = 0.1 and 0.05:
+  Measured twice, 108 methods each time, every run complete: with GeometricIntegrators 0.19.1
+  and GeometricProblems at commit b6bc19ff, and with GeometricIntegrators 0.20.0 and
+  GeometricProblems at commit 6c346479. The two tables agree in every printed digit. The orders
+  are those between h = 0.1 and 0.05:
   - **No method conserves I₁ or I₂ on this problem.** Every defect more than ten times the
     round-off floor (about 1e-13 for I₁, 1e-12 for I₂) falls with h at an integer order. The
     orders are those of I₁; I₂ reaches its floor sooner, and its order differs by up to 0.8:
