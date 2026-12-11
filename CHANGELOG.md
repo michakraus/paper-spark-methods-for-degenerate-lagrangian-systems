@@ -22,9 +22,8 @@ failure this prevents.
   pages and 1000 for the Poincaré invariants. New files: `src/guiding-center-4d.jl`,
   `weave/guiding-center-4d.jl` and its eight pages, the `gc4d` target of the `Makefile`, the
   section of `docs/make.jl` and `docs/src/index.md`, and the problem in `docs/weave.jl`,
-  `docs/Makefile` and the matrix of `Documenter.yml`. GeometricProblems comes from commit
-  6c346479 of its pull request, JuliaGNI/GeometricProblems.jl#139, through `[sources]`, until a
-  release has the problem.
+  `docs/Makefile` and the matrix of `Documenter.yml`. The GeometricProblems floor rises from 0.10
+  to 0.10.4, the first release with the problem.
 - **`run_poincare` takes a problem's own `nloop`, `nsurface` and `t_2nd` from its `PI_SPEC`**,
   and falls back to `NLOOP`, `NSURFACE` and `T_POINCARE_2ND`. The guiding-centre problem sets
   `nloop = 400`. On the exact flow (Gauss(4), h = 0.05), the relative change of I₁ over
