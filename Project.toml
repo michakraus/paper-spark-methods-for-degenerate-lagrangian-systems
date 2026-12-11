@@ -19,12 +19,12 @@ Weave = "44d3d7a6-8a23-5bf8-98c5-b353f8df5ec9"
 [compat]
 CairoMakie = "0.15"
 Documenter = "1"
-# These three move together: GeometricIntegrators 0.19 requires GeometricIntegratorsBase 0.7,
+# These three move together: GeometricIntegrators 0.20 requires GeometricIntegratorsBase 0.7.2,
 # and both require SimpleSolvers 0.14.1.
 # GeometricIntegratorsBase adds `f_stall_window = 50` to `default_options` and merges it into
 # whatever `integrate_spark` passes; see the note above that function in `src/common.jl`.
-GeometricIntegrators = "0.19"
-GeometricIntegratorsBase = "0.7"
+GeometricIntegrators = "0.20"
+GeometricIntegratorsBase = "0.7.2"
 GeometricProblems = "0.10"
 Latexify = "0.16"
 Logging = "1"
@@ -35,6 +35,7 @@ Weave = "0.10.11"
 julia = "1.12"
 
 # `GuidingCenter4d` is not in a GeometricProblems release yet. Until it is, the package comes from
-# the branch of its pull request; the release replaces this entry with a `[compat]` bound.
+# a commit of its pull request, JuliaGNI/GeometricProblems.jl#139, on the branch
+# `feature/guiding-center-4d`; the release replaces this entry with a `[compat]` bound.
 [sources]
-GeometricProblems = {url = "https://github.com/JuliaGNI/GeometricProblems.jl", rev = "feature/guiding-center-4d"}
+GeometricProblems = {url = "https://github.com/JuliaGNI/GeometricProblems.jl", rev = "6c346479c4697c283266dfa4f4cd991f4d2e2727"}
