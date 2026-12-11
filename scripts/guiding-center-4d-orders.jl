@@ -114,7 +114,7 @@ function main(results_dir)
     quiet_solver_warnings!()
     qref = reference()
     pi1 = PI_SPEC.first(PI_SPEC.nloop)
-    pi2 = PI_SPEC.second(NSURFACE)
+    pi2 = PI_SPEC.second(get(PI_SPEC, :nsurface, NSURFACE))
 
     rows = []
     for (family, list, projective) in FAMILIES, (method, _) in list()

@@ -16,7 +16,8 @@ using GeometricProblems.Diagnostics: plot_energy_error, plot_energy_drift,
 
 using PoincareInvariants
 
-# Number of points at which the loop and the surface of the Poincaré invariants are sampled.
+# Default number of points at which the loop and the surface of the Poincaré invariants are
+# sampled; a problem's `PI_SPEC` can set its own, see `run_poincare`.
 # `FirstFourierPlan` takes any number of loop points; the surface's `SecondChebyshevPlan` samples at
 # Padua points and rounds the count up to the next Padua number, of which 351 = 26·27/2 is one.
 const NLOOP = 200
@@ -51,9 +52,10 @@ const NSURFACE = 351
 # 231 deviate by 393%. The coarse curve was not merely too large, it was a different shape.
 #
 # The first invariant has no such limit: a Fourier plan on a closed loop holds ~1e-13 over the full
-# t = 100. Extending the surface instead is what does not pay — the points needed grow faster than
-# the horizon and cost as their product, so covering t = 100 would take some 2350 points and roughly
-# ten times the runtime of the whole diagnostic.
+# t = 100, except on the guiding centre, which reaches 2.5e-12 with 400 points (see `PI_SPEC` in
+# `src/guiding-center-4d.jl`). Extending the surface instead is what does not pay — the points
+# needed grow faster than the horizon and cost as their product, so covering t = 100 would take
+# some 2350 points and roughly ten times the runtime of the whole diagnostic.
 const T_POINCARE_2ND = 20.0
 
 # Shared Makie plotting style (kept identical to the SRK companion package). Larger

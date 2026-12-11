@@ -23,9 +23,8 @@ permissions:
 jobs:
   # One job per weave document: together the 24 documents run 324 simulations, over 100000 time
   # steps for the first two problems and 10000 for the guiding centre, and write some thousands
-  # of figures, which does not fit into a single hosted
-  # runner — the original, sequential workflow needed more than three hours and was killed
-  # half way through.
+  # of figures, which does not fit into a single hosted runner — the original, sequential
+  # workflow needed more than three hours and was killed half way through.
   weave:
     name: Weave ${{ matrix.problem }} ${{ matrix.page }}
     runs-on: ubuntu-latest

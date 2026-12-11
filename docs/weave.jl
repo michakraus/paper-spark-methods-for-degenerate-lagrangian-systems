@@ -12,8 +12,9 @@
 #   julia --project=.. weave.jl lotka-volterra-2d plobatto1 psymmetric
 #
 # One page per process, rather than one process for all seven pages of a problem: the full
-# build runs 216 simulations over 100000 time steps each and writes some 2900 figures,
-# which is more than a CI runner can hold in a single Julia session.
+# build runs 324 simulations, over 100000 time steps for the first two problems and 10000 for
+# the guiding centre, and writes some thousands of figures, which is more than a CI runner can
+# hold in a single Julia session.
 #
 
 using GeometricIntegrators
