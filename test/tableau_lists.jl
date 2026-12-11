@@ -5,7 +5,7 @@ using GeometricProblems.LotkaVolterra2dSingular: Δt
 using SparkMethodsForDegenerateLagrangianSystems
 
 const nt = 1
-const idae      = idaeproblem(; timestep = Δt, timespan = (0.0, nt * Δt))
+const idae = idaeproblem(; timestep = Δt, timespan = (0.0, nt * Δt))
 const idaespark = idaeproblem_spark(; timestep = Δt, timespan = (0.0, nt * Δt))
 
 # SPARK methods integrate the SPARK-split IDAE, VSPARK (primary projection) methods
@@ -13,7 +13,7 @@ const idaespark = idaeproblem_spark(; timestep = Δt, timespan = (0.0, nt * Δt)
 const spark_tableaus = (
     tableaus_spark_glvprk(),
     tableaus_spark_glrk(),
-    tableaus_spark_lobatto(),
+    tableaus_spark_lobatto()
 )
 
 const vspark_tableaus = (
@@ -25,7 +25,7 @@ const vspark_tableaus = (
     tableaus_vspark_modified_lobatto_IIIBIIIA_projection(),
     tableaus_vspark_midpoint_projection(),
     tableaus_vspark_modified_midpoint_projection(),
-    tableaus_vspark_symmetric_projection(),
+    tableaus_vspark_symmetric_projection()
 )
 
 # A `DomainError` is a legitimate outcome for these degenerate Lagrangians – a stage value
@@ -39,7 +39,7 @@ function test_tableaus(problem, tableaus)
             @test begin
                 try
                     integrate(problem, method; f_abstol = 1E-14, f_reltol = 1E-14,
-                                               verbosity = 0)
+                        verbosity = 0)
                 catch ex
                     isa(ex, DomainError) || rethrow(ex)
                 end
