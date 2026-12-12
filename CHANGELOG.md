@@ -102,6 +102,19 @@ failure this prevents.
 
 ### Changed
 
+- **The pages are rendered by `docs/render_page.jl` in place of Weave.**
+  `render_page(source, out_dir, mod)` runs each Julia chunk of a page in the problem module, with
+  the page's output directory as the working directory, and writes what the chunk prints in its
+  place. It refuses chunk options, a chunk opened by `~~~julia`, `` ```{julia} `` or
+  `~~~{julia}`, inline code, a line that starts with `! `, a YAML header `---` on the first line,
+  an unclosed chunk and a chunk with a value, and a chunk that throws stops the page. Weave cannot
+  share an environment with GeometricSolvers, which GeometricIntegrators 0.21 requires, so it
+  leaves `[deps]`. The 24 pages of the Documentation run 49024041372 on 718e18fd have the
+  headings, bold paragraphs, links and images, in order, of the pages that Weave wrote for
+  `ed31bbd` (`gh-pages` f4a19436), and every relative link and image target exists. The test of
+  the driver compares a fixture page with Weave 0.10.12's output for it on Julia 1.13, with
+  trailing spaces dropped and runs of blank lines collapsed; on another Julia it also drops each
+  line that holds only `\`, the form in which Julia 1.15's Markdown prints a hard line break.
 - **A CI test job saves the Julia cache only when it succeeds.**
 - **`test/Project.toml` no longer repeats the root's `[compat]` bounds.** Its `GeometricIntegrators`
   and `GeometricProblems` entries are removed: a dependency of the root `Project.toml` takes its
