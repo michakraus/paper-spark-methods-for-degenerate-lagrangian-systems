@@ -18,7 +18,8 @@ export run_list_spark_glvprk,
 
 # As for the `run_list_*` above: these resolve `PI_SPEC` (and `run_list` its `make_plots`) in
 # whatever module they are called from, which is a problem module in `src/<problem>.jl`, the
-# one the weave driver hands to Weave. Called from this module they throw `UndefVarError`.
+# one in which the page driver `render_page` evaluates the page. Called from this module they
+# throw `UndefVarError`.
 export run_poincare_spark_glvprk,
        run_poincare_spark_glrk,
        run_poincare_spark_lobatto,
