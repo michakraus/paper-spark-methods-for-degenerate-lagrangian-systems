@@ -27,6 +27,11 @@ module PageModule end
 # Drops trailing spaces and collapses runs of blank lines, which Markdown reads alike.
 normalise(s) = strip(replace(join(rstrip.(split(s, '\n')), '\n'), r"\n{3,}" => "\n\n"))
 
+# The reference page `page.expected.md` is an output of Julia 1.13, whose Markdown standard library
+# prints a hard line break, `LineBreak()`, as an empty line; Julia 1.15 prints it as a line that
+# holds only `\`. On a Julia other than 1.13 the comparison drops such a line first.
+hardbreaks(s) = VERSION.minor == 13 ? s : replace(s, r"^\\$"m => "")
+
 # Writes `text` as `<dir>/page.jmd` and returns its path.
 function page_source(dir, text)
     source = joinpath(dir, "page.jmd")
@@ -51,7 +56,7 @@ end
         @test path == joinpath(out, "page.md")
         @test isfile(path)
         want = read(joinpath(@__DIR__, "..", "fixtures", "page.expected.md"), String)
-        @test normalise(read(path, String)) == normalise(want)
+        @test normalise(hardbreaks(read(path, String))) == normalise(want)
     end
 end
 
@@ -59,12 +64,14 @@ end
     chunk = "```julia\nwrite(\"written.txt\", \"x\"); nothing\n```\n"
     mktempdir() do dir
         caller = mkpath(joinpath(dir, "caller"))
+        # `pwd()` returns the resolved path, and a temporary directory can lie below a
+        # link, such as `/var` on macOS, so the directories are compared by `realpath`
         cd(caller) do
             source = page_source(dir, "# Page\n\n" * chunk)
             path = render_page(source, "out", PageModule)
             @test isfile(joinpath(caller, "out", "written.txt"))
             @test !isfile(joinpath(caller, "written.txt"))
-            @test pwd() == caller
+            @test realpath(pwd()) == realpath(caller)
             @test isfile(joinpath(caller, path))
 
             rm(joinpath(caller, "out"); recursive = true)
@@ -73,7 +80,7 @@ end
             @test thrown(() -> render_page(source, "out", PageModule)) isa LoadError
             @test isfile(joinpath(caller, "out", "written.txt"))
             @test !isfile(joinpath(caller, "written.txt"))
-            @test pwd() == caller
+            @test realpath(pwd()) == realpath(caller)
         end
     end
 end
@@ -122,6 +129,46 @@ end
             @test err isa ArgumentError
             @test occursin("$(source):3", err.msg)
         end
+    end
+end
+
+@testset "A chunk fence other than ```julia is refused" begin
+    for header in ("~~~julia", "```{julia}", "~~~{julia}")
+        mktempdir() do dir
+            source = page_source(dir, "# Page\n\n$(header)\nnothing\n```\n")
+            err = thrown(() -> render_page(source, joinpath(dir, "out"), PageModule))
+            @test err isa ArgumentError
+            @test startswith(err.msg,
+                "$(source):3: only a \"```julia\" line opens a chunk")
+        end
+    end
+end
+
+@testset "A line of inline code is refused" begin
+    mktempdir() do dir
+        source = page_source(dir, "# Page\n\n! x = 2 + 3\n")
+        err = thrown(() -> render_page(source, joinpath(dir, "out"), PageModule))
+        @test err isa ArgumentError
+        @test startswith(err.msg, "$(source):3: a line of inline code is not supported")
+    end
+end
+
+@testset "A YAML header is refused" begin
+    mktempdir() do dir
+        source = page_source(dir, "---\ntitle: Page\n---\n\n# Page\n")
+        err = thrown(() -> render_page(source, joinpath(dir, "out"), PageModule))
+        @test err isa ArgumentError
+        @test startswith(err.msg, "$(source):1: a YAML header is not supported")
+    end
+end
+
+@testset "A ~~~julia, a ---, a ! and an image elsewhere in a page are copied" begin
+    mktempdir() do dir
+        text = "# Page\n\nA `~~~julia` fence. Look! A copied line.\n\n    ~~~julia\n\n---\n\n" *
+               "![figure](figures/a.png)\n"
+        source = page_source(dir, text)
+        path = render_page(source, joinpath(dir, "out"), PageModule)
+        @test readlines(path) == readlines(source)
     end
 end
 

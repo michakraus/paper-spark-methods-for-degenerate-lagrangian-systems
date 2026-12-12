@@ -4,8 +4,10 @@
 # replaced by what it prints, and every other line is copied.
 #
 # A page holds only what this driver supports, and anything else stops it with an error that
-# names the page and the line: a chunk opens with a bare "```julia" line and closes with "```",
-# has no options, and returns `nothing`; no line holds inline code (`j …` or `julia …`).
+# names the page and the line: a chunk opens with a bare "```julia" line, not "~~~julia",
+# "```{julia}" or "~~~{julia}", closes with "```", has no options, and returns `nothing`; no
+# line holds inline code (`j …` or `julia …`) or starts with "!" and a space, and the first line
+# is no YAML header "---".
 #
 
 """
@@ -28,6 +30,10 @@ function render_page(source::AbstractString, out_dir::AbstractString, mod::Modul
     i = 1
     while i <= length(lines)
         line = lines[i]
+        i == 1 && rstrip(line) == "---" &&
+            throw(ArgumentError("$(source):$(i): a YAML header is not supported"))
+        occursin(r"^(~~~\{?|```\{)julia", line) &&
+            throw(ArgumentError("$(source):$(i): only a \"```julia\" line opens a chunk"))
         if startswith(line, "```julia")
             rstrip(line) == "```julia" ||
                 throw(ArgumentError("$(source):$(i): a chunk with options is not supported"))
@@ -39,6 +45,8 @@ function render_page(source::AbstractString, out_dir::AbstractString, mod::Modul
         else
             occursin(r"`j(ulia)? ", line) &&
                 throw(ArgumentError("$(source):$(i): inline code is not supported"))
+            occursin(r"^!\s", line) &&
+                throw(ArgumentError("$(source):$(i): a line of inline code is not supported"))
             println(page, line)
             i += 1
         end
