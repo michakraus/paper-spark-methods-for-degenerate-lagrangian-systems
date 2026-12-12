@@ -1,9 +1,10 @@
 #
-# Weave the documentation pages of one problem into `docs/src/<problem>/`.
+# Render the documentation pages of one problem into `docs/src/<problem>/` with the page driver
+# `render_page` of `render_page.jl`.
 #
 #   julia --project=.. weave.jl <problem> [<page> ...]
 #
-# With no page arguments all method families of `<problem>` are woven; naming individual
+# With no page arguments all method families of `<problem>` are rendered; naming individual
 # pages allows the CI workflow to build them as parallel matrix jobs.
 #
 # Examples:
@@ -11,14 +12,15 @@
 #   julia --project=.. weave.jl lotka-volterra-2d
 #   julia --project=.. weave.jl lotka-volterra-2d plobatto1 psymmetric
 #
-# One page per process, rather than one process for all seven pages of a problem: the full
+# One page per process, rather than one process for all eight pages of a problem: the full
 # build runs 324 simulations, over 100000 time steps for the first two problems and 10000 for
 # the guiding centre, and writes some thousands of figures, which is more than a CI runner can
 # hold in a single Julia session.
 #
 
 using GeometricIntegrators
-using Weave
+
+include(joinpath(@__DIR__, "render_page.jl"))
 
 # problem name (in `src/`, `weave/` and `docs/src/`) → module defined by `src/<problem>.jl`
 const PROBLEMS = (
@@ -66,8 +68,6 @@ end
 
 const problem, modname, pages = parse_arguments(ARGS)
 
-Weave.set_chunk_defaults!(:echo => false, :results => "raw")
-
 include(joinpath(@__DIR__, "../src/$(problem).jl"))
 
 # resolved at top level, i.e. after the world of the `include` above
@@ -80,8 +80,5 @@ const mod = getfield(Main, modname)
 mod.quiet_solver_warnings!()
 
 for page in pages
-    weave(source_path(problem, page),
-        out_path = "src/$(problem)",
-        doctype = "github",
-        mod = mod)
+    render_page(source_path(problem, page), "src/$(problem)", mod)
 end

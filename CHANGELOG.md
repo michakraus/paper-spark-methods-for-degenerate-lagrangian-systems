@@ -102,6 +102,19 @@ failure this prevents.
 
 ### Changed
 
+- **The pages are rendered by `docs/render_page.jl` in place of Weave.**
+  `render_page(source, out_dir, mod)` runs each Julia chunk of a page in the problem module, with
+  the page's output directory as the working directory, and writes what the chunk prints in its
+  place. It refuses chunk options, a chunk opened by `~~~julia`, `` ```{julia} `` or
+  `~~~{julia}`, inline code, a line that starts with `! `, a YAML header `---` on the first line,
+  an unclosed chunk and a chunk with a value, and a chunk that throws stops the page. Weave cannot
+  share an environment with GeometricSolvers, which GeometricIntegrators 0.21 requires, so it
+  leaves `[deps]`. The 24 pages of the Documentation run 49024041372 on 718e18fd have the
+  headings, bold paragraphs, links and images, in order, of the pages that Weave wrote for
+  `ed31bbd` (`gh-pages` f4a19436), and every relative link and image target exists. The test of
+  the driver compares a fixture page with Weave 0.10.12's output for it on Julia 1.13, with
+  trailing spaces dropped and runs of blank lines collapsed; on another Julia it also drops each
+  line that holds only `\`, the form in which Julia 1.15's Markdown prints a hard line break.
 - **A CI test job saves the Julia cache only when it succeeds.**
 - **`test/Project.toml` no longer repeats the root's `[compat]` bounds.** Its `GeometricIntegrators`
   and `GeometricProblems` entries are removed: a dependency of the root `Project.toml` takes its
@@ -124,10 +137,6 @@ failure this prevents.
   0.20 requires GeometricIntegratorsBase 0.7.2, and both require SimpleSolvers 0.14.1. The
   manifest resolves GeometricIntegrators 0.20.0 and RungeKutta 0.7.2; these are the versions that
   produce every number of `scripts/paper.jl`.
-- **The Weave floor is `"0.10.11"`**, in `Project.toml`: up to 0.10.10 Weave caps Highlights at 0.4,
-  and so DocStringExtensions at 0.8, while GeometricProblems 0.9.1 needs DocStringExtensions 0.9
-  through EulerLagrange 0.5.2 and Symbolics 7, so the floors do not resolve together. Compat-only;
-  no behaviour changes.
 - **CI runs the shared workflow of the other experiment and package repositories.** The test matrix
   is Julia `min` (the `[compat] julia` floor, 1.12) and `1` on Linux, macOS and Windows, with
   `pre` and `nightly` as advisory jobs. The pinned `1.10` gives way to `min`, and the job names
@@ -141,9 +150,9 @@ failure this prevents.
   the precompilation process after the package has loaded, and on 1.12 that exit takes 0.7 to
   1.1 s, both warm and on a compiled cache that holds nothing (four runs, load average 17 to 44).
   The 25 to 28 s the check takes is the load before that exit, which no `tmax` covers.
-- **The documentation workflow is `Documenter.yml`**, formerly `Documentation.yaml`. The weave
-  pipeline is unchanged; only the action versions move to the current majors. The comment in
-  `docs/Makefile` names the new file.
+- **The documentation workflow is `Documenter.yml`**, formerly `Documentation.yaml`. The rename
+  leaves the weave pipeline as it is; only the action versions move to the current majors. The
+  comment in `docs/Makefile` names the new file.
 
 ### Removed
 

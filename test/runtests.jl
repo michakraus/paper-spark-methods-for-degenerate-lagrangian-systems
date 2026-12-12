@@ -7,4 +7,5 @@ if "core" in GROUPS
     @safetestset "Tableau lists" include("tableau_lists.jl")
     @safetestset "Poincaré invariants" include("common.jl")
     @safetestset "Guiding centre 4d" include("guiding-center-4d.jl")
+    @safetestset "Page driver" include("integration/render_page.jl")
 end

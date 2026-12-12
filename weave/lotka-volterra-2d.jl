@@ -1,46 +1,10 @@
 
-using Weave
-
-Weave.set_chunk_defaults!(:echo => false, :results => "raw")
+include("../docs/render_page.jl")
 
 include("../src/lotka-volterra-2d.jl")
 
-weave("weave/lotka-volterra-2d-spark-glvprk.jmd",
-    out_path = "build/lotka-volterra-2d-spark",
-    doctype = "github",
-    mod = LotkaVolterra2dSingularSPARK)
-
-weave("weave/lotka-volterra-2d-spark-glspark.jmd",
-    out_path = "build/lotka-volterra-2d-spark",
-    doctype = "github",
-    mod = LotkaVolterra2dSingularSPARK)
-
-weave("weave/lotka-volterra-2d-spark-lobspark.jmd",
-    out_path = "build/lotka-volterra-2d-spark",
-    doctype = "github",
-    mod = LotkaVolterra2dSingularSPARK)
-
-weave("weave/lotka-volterra-2d-spark-pinternal.jmd",
-    out_path = "build/lotka-volterra-2d-spark",
-    doctype = "github",
-    mod = LotkaVolterra2dSingularSPARK)
-
-weave("weave/lotka-volterra-2d-spark-pmidpoint.jmd",
-    out_path = "build/lotka-volterra-2d-spark",
-    doctype = "github",
-    mod = LotkaVolterra2dSingularSPARK)
-
-weave("weave/lotka-volterra-2d-spark-psymmetric.jmd",
-    out_path = "build/lotka-volterra-2d-spark",
-    doctype = "github",
-    mod = LotkaVolterra2dSingularSPARK)
-
-weave("weave/lotka-volterra-2d-spark-plobatto1.jmd",
-    out_path = "build/lotka-volterra-2d-spark",
-    doctype = "github",
-    mod = LotkaVolterra2dSingularSPARK)
-
-weave("weave/lotka-volterra-2d-spark-plobatto2.jmd",
-    out_path = "build/lotka-volterra-2d-spark",
-    doctype = "github",
-    mod = LotkaVolterra2dSingularSPARK)
+for page in ("glvprk", "glspark", "lobspark", "pinternal", "pmidpoint", "psymmetric", "plobatto1", "plobatto2")
+    render_page("weave/lotka-volterra-2d-spark-$(page).jmd",
+        "build/lotka-volterra-2d-spark",
+        LotkaVolterra2dSingularSPARK)
+end
