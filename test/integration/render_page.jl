@@ -105,7 +105,7 @@ end
         out = joinpath(dir, "out")
         err = thrown(() -> render_page(source, out, PageModule))
         @test err isa ArgumentError
-        @test occursin("$(source):3", err.msg)
+        @test startswith(err.msg, "$(source):3: the chunk returns a value")
         @test !isfile(joinpath(out, "page.md"))
     end
 end
@@ -116,7 +116,7 @@ end
             source = page_source(dir, "# Page\n\n$(header)\nnothing\n```\n")
             err = thrown(() -> render_page(source, joinpath(dir, "out"), PageModule))
             @test err isa ArgumentError
-            @test occursin("$(source):3", err.msg)
+            @test startswith(err.msg, "$(source):3: a chunk with options is not supported")
         end
     end
 end
@@ -127,7 +127,7 @@ end
             source = page_source(dir, "# Page\n\n$(line)\n")
             err = thrown(() -> render_page(source, joinpath(dir, "out"), PageModule))
             @test err isa ArgumentError
-            @test occursin("$(source):3", err.msg)
+            @test startswith(err.msg, "$(source):3: inline code is not supported")
         end
     end
 end
@@ -178,7 +178,7 @@ end
         source = page_source(dir, text)
         err = thrown(() -> render_page(source, joinpath(dir, "out"), PageModule))
         @test err isa ArgumentError
-        @test occursin("$(source):7", err.msg)
+        @test startswith(err.msg, "$(source):7: the chunk is not closed")
     end
 end
 
