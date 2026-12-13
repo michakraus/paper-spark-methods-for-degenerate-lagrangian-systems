@@ -109,12 +109,14 @@ failure this prevents.
   `[compat]` of `Project.toml` and `[deps]` of `test/Project.toml`. GeometricIntegratorsBase 0.8
   requires GeometricSolutions 0.7.4, and PoincareInvariants 0.5.3 is the first release that admits
   it. GeometricSolutions enters `[deps]` with the bound `"0.7.4"`, because `src/common.jl` imports
-  its `ReturnCode`. A caller on Julia 1.12 can no longer install this version, and the `min` job of
-  CI runs Julia 1.13. The nonlinear solver is GeometricSolvers' `Newton` in place of
-  SimpleSolvers', and a solve that does not converge stops at its `max_iterations = 100` or after
-  `max_stalls = 2` in place of SimpleSolvers' stagnation test and the `f_stall_window = 50` of
-  GeometricIntegratorsBase 0.7. A failed step is no longer a `NonlinearSolverException`: the run
-  reports it in its `retcode`. `integrate_partial(idae, method; options...)` and
+  its `ReturnCode`. The Julia floor is that of GeometricIntegrators 0.21 and
+  GeometricIntegratorsBase 0.8, which require Julia 1.13. A caller on Julia 1.12 can no longer
+  install this version, and the `min` job of CI runs Julia 1.13. The nonlinear solver is
+  GeometricSolvers' `Newton` in place of SimpleSolvers', and a solve that does not converge stops
+  at its `max_iterations = 100` or after `max_stalls = 2` in place of SimpleSolvers' stagnation
+  test and the `f_stall_window = 50` of GeometricIntegratorsBase 0.7. A failed step is no longer a
+  `NonlinearSolverException`: the run reports it in its `retcode`.
+  `integrate_partial(idae, method; options...)` and
   `integrate_spark(idae, method; options...)` in `src/common.jl` now run GeometricIntegratorsBase's
   own run (`init` with `on_failure = :warn`, then `solve!`), and their `err` is `nothing` when the
   run's `retcode` is `Success`, the `retcode` when it is any other, and the caught exception when a
@@ -131,8 +133,8 @@ failure this prevents.
   <retcode>."; on SimpleSolvers such a run wrote no line. The `convergence` part of
   `scripts/paper.jl` reads `err === nothing`, so it now records such a run as an error of `NaN`
   and leaves it out of the fitted order, where SimpleSolvers counted it as a success.
-  `test/integration/run_outcome.jl` tests
-  the outcome of a run, the stage series, the page line and the log filter, in the `core` group.
+  `test/integration/run_outcome.jl` tests the outcome of a run, the stage series, the page line and
+  the log filter, in the `core` group.
   The numbers of `scripts/guiding-center-4d-orders.jl` and `scripts/paper.jl` in the entries above
   and below were measured with SimpleSolvers as the nonlinear solver, last on GeometricIntegrators
   0.20 and SimpleSolvers 0.14, and are not re-measured on this stack.
@@ -147,10 +149,10 @@ failure this prevents.
   ensemble show I₁ over another number of steps. 76 runs that complete all their steps get the new
   line on failed solves, where the published pages had none (—): 2 on the guiding-centre pages and
   74 on the massless charged particle pages. K6 records that their counts of failed solves differ
-  from one page run to the next. Every figure of every page is regenerated, and the figures of a run whose
-  line changed cover its new number of steps; the stage figures stay zero curves, as on the
-  published pages (K3). The table lists each changed line; it compares the two stacks and ranks no
-  method.
+  from one page run to the next. Every figure of every page is regenerated, and the figures of a
+  run whose line changed cover its new number of steps; the stage figures stay zero curves, as on
+  the published pages (K3). The table lists each changed line; it compares the two stacks and ranks
+  no method.
 
   | page | run | before | after |
   |:--|:--|:--|:--|
