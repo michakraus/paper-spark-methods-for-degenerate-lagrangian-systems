@@ -81,8 +81,15 @@
   `-pmidpoint`; for example `GLRK(4)pInternal` 47 and 32, `GLVPRK(4)` 6 and 1. The `src/` of
   `6d6e0c6` and `626d748` differs only in the construction of the stage series of
   `integrate_spark`, which takes their shape from a run that is never stepped, and in the text of
-  the info line of `run_list` (`git diff 6d6e0c6 626d748 -- src`); neither runs a solve. All three
-  runs are on `ubuntu-latest` with Julia `1`; the cause (the runner's hardware, a resolved version,
-  or the solver's sensitivity at `f_abstol = 1E-14`) is not measured.
+  the info line of `run_list` (`git diff 6d6e0c6 626d748 -- src`); neither runs a solve. A fourth
+  run, 49075514484 (on `5ecb564`), changes 87 lines. Against 49067323636, 65 agree, 19 differ in
+  K, and 3 exist in 49075514484 only: `LobattoIIIABC(4)`, `LobattoIIIABC(5)` and
+  `LobattoIIIABD(5)` of `massless-charged-particle-spark-lobspark` (each K = 1). The 19 are on the
+  pages `massless-charged-particle-spark-lobspark` and `-plobatto2`; for example
+  `LobattoIIIBIIIA(5)pModifiedLobattoIIIAIIIB(2)` 1 and 9, `LobattoIIIABC(2)` 17 and 13. The
+  `src/` and `test/` of `626d748` and `5ecb564` differ only in `test/runtests.jl`
+  (`git diff 626d748 5ecb564 -- src test`), which the pages do not run. All four runs are on
+  `ubuntu-latest` with Julia `1`; the cause (the runner's hardware, a resolved version, or the
+  solver's sensitivity at `f_abstol = 1E-14`) is not measured.
 - **Kind:** not verified
 - **Found:** 2026-12-13
