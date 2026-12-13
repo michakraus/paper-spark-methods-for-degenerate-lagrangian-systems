@@ -105,8 +105,8 @@ function Logging.handle_message(logger::QuietLogger, args...; kwargs...)
 end
 
 # Install the filter for the solver and plotting warnings; no solver option changes. Called by
-# `docs/weave.jl`, not on load, so that interactive sessions keep the warnings unless they ask
-# for quiet.
+# `docs/weave.jl` and the scripts under `scripts/`, not on load, so that interactive sessions keep
+# the warnings unless they ask for quiet.
 function quiet_solver_warnings!()
     global_logger(QuietLogger(global_logger()))
 end

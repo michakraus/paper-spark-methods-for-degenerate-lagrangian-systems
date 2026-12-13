@@ -49,7 +49,7 @@ const RUN = isempty(PARTS) ? ALL_PARTS : Tuple(PARTS)
 mkpath(RUNS_DIR)
 mkpath(RESULTS_DIR)
 
-SPK.SOLVER_VERBOSITY[] = 0
+SPK.quiet_solver_warnings!()
 
 # Each system in two gauges. In the singular ones a component of ϑ vanishes, the class of
 # Lagrangians of the companion paper on symplectic Runge-Kutta methods, where the multiplier of the

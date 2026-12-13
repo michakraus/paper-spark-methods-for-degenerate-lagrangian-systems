@@ -59,7 +59,7 @@ end
     ("SPARKGLRK(1)", gc_problem(GuidingCenter4d.idaeproblem_spark), SPARKGLRK(1)),
     ("TableauVSPARKGLRKpSymmetric(1)", gc_problem(GuidingCenter4d.idaeproblem),
     TableauVSPARKGLRKpSymmetric(1)))
-    sol, stages, last_good, err = integrate_spark(problem, method)
+    sol, _, last_good, err = integrate_spark(problem, method)
     @test err === nothing
     @test last_good == 3
     @test sol.retcode == ReturnCode.Success
@@ -127,7 +127,7 @@ end
 
 @testset "The stages of each good step are recorded at its index" begin
     problem = gc_problem(GuidingCenter4d.idaeproblem_spark)
-    sol, stages, last_good, err = integrate_spark(problem, SPARKGLRK(1))
+    _, stages, last_good, _ = integrate_spark(problem, SPARKGLRK(1))
     @test last_good == 3
 
     # A second run of the same problem and method, stepped by hand: its stages after step `n`
