@@ -102,6 +102,10 @@ failure this prevents.
 
 ### Changed
 
+- **The Latexify bound rises to `"0.16.8"`** (from `"0.16"`). With the Julia floor at 1.13, the
+  Downgrade job held Latexify at 0.16.0 and so resolved Unitful 1.24.0, which does not parse on
+  Julia 1.13 (Aqua failed to precompile it). Unitful 1.25.1 is the first release that parses on
+  Julia 1.13, and Latexify 0.16.8 is the first release that it admits.
 - **The package runs on GeometricIntegrators 0.21 and GeometricIntegratorsBase 0.8.** The bounds
   in `Project.toml` rise to GeometricIntegrators `"0.21"`, GeometricIntegratorsBase `"0.8"`,
   PoincareInvariants `"0.5.3"` and Julia `"1.13"` (from `"0.20"`, `"0.7.2"`, `"0.5.1"` and
