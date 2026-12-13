@@ -91,7 +91,16 @@
   pages `massless-charged-particle-spark-lobspark` and `-plobatto2`; for example
   `LobattoIIIBIIIA(5)pModifiedLobattoIIIAIIIB(2)` 1 and 9, `LobattoIIIABC(2)` 17 and 13. The
   `src/` and `test/` of `626d748` and `5ecb564` differ only in `test/runtests.jl`
-  (`git diff 626d748 5ecb564 -- src test`), which the pages do not run. All four runs are on
+  (`git diff 626d748 5ecb564 -- src test`), which the pages do not run. A fifth run, 49081317194
+  (on `7cadc15`), again changes 84 lines. Against 49075514484, 59 agree, 24 differ in K, and 5
+  exist in one run only: `LobattoIIIABD(2)` of `guiding-center-4d-spark-lobspark` (K = 6) and
+  `LobattoIIIABC(4)`, `LobattoIIIABC(5)` and `LobattoIIIABD(5)` of
+  `massless-charged-particle-spark-lobspark` (each K = 1) in 49075514484, `LobattoIIIABD(3)` of
+  `guiding-center-4d-spark-lobspark` (K = 1) in 49081317194. The 24 are on the pages
+  `massless-charged-particle-spark-lobspark`, `-pinternal` and `-plobatto2`; for example
+  `GLRK(4)pInternal` 32 and 47, `LobattoIIIBIIIA(5)pModifiedLobattoIIIAIIIB(2)` 9 and 1. No crash
+  line differs. The `src/` and `test/` of `5ecb564` and `7cadc15` differ only in a comment of
+  `src/common.jl` (`git diff 5ecb564 7cadc15 -- src test`). All five runs are on
   `ubuntu-latest` with Julia `1`; the cause (the runner's hardware, a resolved version, or the
   solver's sensitivity at `f_abstol = 1E-14`) is not measured.
 - **Kind:** not verified
