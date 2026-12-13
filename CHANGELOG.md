@@ -102,6 +102,140 @@ failure this prevents.
 
 ### Changed
 
+- **The package runs on GeometricIntegrators 0.21 and GeometricIntegratorsBase 0.8.** The bounds
+  in `Project.toml` rise to GeometricIntegrators `"0.21"`, GeometricIntegratorsBase `"0.8"`,
+  PoincareInvariants `"0.5.3"` and Julia `"1.13"` (from `"0.20"`, `"0.7.2"`, `"0.5.1"` and
+  `"1.12"`); GeometricProblems stays at `"0.10.4"`, and SimpleSolvers leaves `[deps]` and
+  `[compat]` of `Project.toml` and `[deps]` of `test/Project.toml`. GeometricIntegratorsBase 0.8
+  requires GeometricSolutions 0.7.4, and PoincareInvariants 0.5.3 is the first release that admits
+  it. GeometricSolutions enters `[deps]` with the bound `"0.7.4"`, because `src/common.jl` imports
+  its `ReturnCode`. A caller on Julia 1.12 can no longer install this version, and the `min` job of
+  CI runs Julia 1.13. The nonlinear solver is GeometricSolvers' `Newton` in place of
+  SimpleSolvers', and a solve that does not converge stops at its `max_iterations = 100` or after
+  `max_stalls = 2` in place of SimpleSolvers' stagnation test and the `f_stall_window = 50` of
+  GeometricIntegratorsBase 0.7. A failed step is no longer a `NonlinearSolverException`: the run
+  reports it in its `retcode`. `integrate_partial(idae, method; options...)` and
+  `integrate_spark(idae, method; options...)` in `src/common.jl` now run GeometricIntegratorsBase's
+  own run (`init` with `on_failure = :warn`, then `solve!`), and their `err` is `nothing` when the
+  run's `retcode` is `Success`, the `retcode` when it is any other, and the caught exception when a
+  step throws; `last_good` leaves out a copied state that holds a `NaN` in any of its variables.
+  `integrate_spark` records the stage series through the run's `callback`. The keyword
+  `verbosity`, which GeometricIntegratorsBase 0.8 refuses, and with it `SOLVER_VERBOSITY`, go;
+  `quiet_solver_warnings!()` installs only the log filter, whose `QUIET_LOG_MODULES` gain
+  `:GeometricIntegratorsBase`, and `scripts/paper.jl` calls it in place of setting
+  `SOLVER_VERBOSITY`. The note on the solver now stands above `integrate_partial` and names no
+  `f_stall_window`. A page line reads "Simulation crashed after N of M time steps: solver error –
+  <retcode>." for a run that ends early with a failed solve, in place of SimpleSolvers' message or
+  "NaNs detected in the solution", and a run that completes all M steps with failed solves gets the
+  new line "Simulation completed all M time steps, but the nonlinear solver failed in K of them:
+  <retcode>."; on SimpleSolvers such a run wrote no line. `test/integration/run_outcome.jl` tests
+  the outcome of a run, the stage series, the page line and the log filter, in the `core` group.
+  The numbers of `scripts/guiding-center-4d-orders.jl` and `scripts/paper.jl` in the entries above
+  and below were measured with SimpleSolvers as the nonlinear solver, last on GeometricIntegrators
+  0.20 and SimpleSolvers 0.14, and are not re-measured on this stack.
+
+  The pages were re-run on this stack (Documentation run 49059328989), and 84 outcome lines differ
+  from those of the published pages (`gh-pages` `f4a19436`, built from `ed31bbd`). The cause of
+  each is the change of stack above: GeometricSolvers' `Newton` with `max_iterations = 100` and
+  `max_stalls = 2` in place of SimpleSolvers' solver, its stagnation test and
+  `f_stall_window = 50`, and a failed step reported by the run's `retcode`. All 8 lines of the
+  published pages change, each on a Lotka-Volterra page: the 6 crash lines of a run name the
+  retcode `Unstable` as their cause, each after another number of steps, and the 2 lines of an
+  ensemble show I₁ over another number of steps. 76 runs that complete all their steps get the new
+  line on failed solves, where the published pages had none (—): 2 on the guiding-centre pages and
+  74 on the massless charged particle pages. K6 records that their counts of failed solves differ
+  between two page runs. Every figure of every page is regenerated, and the figures of a run whose
+  line changed cover its new number of steps; the stage figures stay zero curves, as on the
+  published pages (K3). The table lists each changed line; it compares the two stacks and ranks no
+  method.
+
+  | page | run | before | after |
+  |:--|:--|:--|:--|
+  | guiding-center-4d/guiding-center-4d-spark-lobspark | LobattoIIIABC(2) | — | Simulation completed all 10000 time steps, but the nonlinear solver failed in 1 of them: MaxIters. |
+  | guiding-center-4d/guiding-center-4d-spark-lobspark | LobattoIIIABD(3) | — | Simulation completed all 10000 time steps, but the nonlinear solver failed in 1 of them: MaxIters. |
+  | lotka-volterra-2d/lotka-volterra-2d-spark-glvprk | GLVPRK(2) | Simulation crashed after 25383 of 100000 time steps: NaNs detected in the solution. | Simulation crashed after 24465 of 100000 time steps: solver error – Unstable. |
+  | lotka-volterra-2d/lotka-volterra-2d-spark-plobatto1 | LobattoIIIAIIIB(2)pLobattoIIIAIIIB(2) | Simulation crashed after 40603 of 100000 time steps: solver error – non-finite direction vector. | Simulation crashed after 38539 of 100000 time steps: solver error – Unstable. |
+  | lotka-volterra-2d/lotka-volterra-2d-spark-plobatto2 | LobattoIIIAIIIB(2)pModifiedLobattoIIIAIIIB(2) | Simulation crashed after 40603 of 100000 time steps: solver error – non-finite direction vector. | Simulation crashed after 38539 of 100000 time steps: solver error – Unstable. |
+  | lotka-volterra-2d/lotka-volterra-2d-spark-pmidpoint | LobattoIIIAIIIB(2)pMidpoint | Simulation crashed after 276 of 100000 time steps: solver error – non-finite direction vector. | Simulation crashed after 273 of 100000 time steps: solver error – Unstable. |
+  | lotka-volterra-2d/lotka-volterra-2d-spark-pmidpoint | LobattoIIIAIIIB(2)pModifiedMidpoint | Simulation crashed after 276 of 100000 time steps: solver error – non-finite direction vector. | Simulation crashed after 273 of 100000 time steps: solver error – Unstable. |
+  | lotka-volterra-2d/lotka-volterra-2d-spark-pmidpoint | LobattoIIIAIIIB(2)pMidpoint (I₁) | I₁ shown over the first 230 of 1000 time steps: at least one member of the ensemble crashed. | I₁ shown over the first 175 of 1000 time steps: at least one member of the ensemble crashed. |
+  | lotka-volterra-2d/lotka-volterra-2d-spark-pmidpoint | LobattoIIIAIIIB(2)pModifiedMidpoint (I₁) | I₁ shown over the first 230 of 1000 time steps: at least one member of the ensemble crashed. | I₁ shown over the first 175 of 1000 time steps: at least one member of the ensemble crashed. |
+  | lotka-volterra-2d/lotka-volterra-2d-spark-psymmetric | LobattoIIIAIIIB(2)pSymmetric | Simulation crashed after 40546 of 100000 time steps: solver error – non-finite direction vector. | Simulation crashed after 38539 of 100000 time steps: solver error – Unstable. |
+  | massless-charged-particle/massless-charged-particle-spark-glspark | GLRK(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 1 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-glspark | GLRK(3) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 1 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-glspark | GLRK(4) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 1 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-glvprk | GLVPRK(1) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 2 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-glvprk | GLVPRK(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 1 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-glvprk | GLVPRK(3) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 4 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-glvprk | GLVPRK(4) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 6 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-lobspark | LobattoIIIABC(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 17 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-lobspark | LobattoIIIABC(3) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 20 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-lobspark | LobattoIIIABD(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 6 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-lobspark | LobattoIIIABD(3) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 2 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-lobspark | LobattoIIIABD(4) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 1 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-pinternal | GLRK(2)pInternal | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 19 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-pinternal | GLRK(2)pModifiedInternal | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 23 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-pinternal | GLRK(3)pInternal | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 4 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-pinternal | GLRK(3)pModifiedInternal | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 3 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-pinternal | GLRK(4)pInternal | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 47 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-pinternal | GLRK(4)pModifiedInternal | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 33 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto1 | GLRK(2)pLobattoIIIAIIIB(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 16 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto1 | GLRK(2)pLobattoIIIBIIIA(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 13 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto1 | GLRK(3)pLobattoIIIAIIIB(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 1 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto1 | GLRK(3)pLobattoIIIBIIIA(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 3 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto1 | GLRK(4)pLobattoIIIAIIIB(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 10 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto1 | GLRK(4)pLobattoIIIBIIIA(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 10 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto1 | LobattoIIIAIIIB(3)pLobattoIIIAIIIB(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 21 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto1 | LobattoIIIAIIIB(3)pLobattoIIIBIIIA(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 15 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto1 | LobattoIIIAIIIB(4)pLobattoIIIAIIIB(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 4 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto1 | LobattoIIIAIIIB(4)pLobattoIIIBIIIA(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 2 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto1 | LobattoIIIAIIIB(5)pLobattoIIIAIIIB(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 8 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto1 | LobattoIIIAIIIB(5)pLobattoIIIBIIIA(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 6 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto1 | LobattoIIIBIIIA(3)pLobattoIIIAIIIB(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 16 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto1 | LobattoIIIBIIIA(3)pLobattoIIIBIIIA(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 10 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto1 | LobattoIIIBIIIA(4)pLobattoIIIAIIIB(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 6 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto1 | LobattoIIIBIIIA(4)pLobattoIIIBIIIA(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 4 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto1 | LobattoIIIBIIIA(5)pLobattoIIIAIIIB(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 12 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto1 | LobattoIIIBIIIA(5)pLobattoIIIBIIIA(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 9 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto2 | GLRK(2)pModifiedLobattoIIIAIIIB(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 16 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto2 | GLRK(2)pModifiedLobattoIIIBIIIA(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 13 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto2 | GLRK(3)pModifiedLobattoIIIAIIIB(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 1 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto2 | GLRK(3)pModifiedLobattoIIIBIIIA(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 3 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto2 | GLRK(4)pModifiedLobattoIIIAIIIB(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 10 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto2 | GLRK(4)pModifiedLobattoIIIBIIIA(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 10 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto2 | LobattoIIIAIIIB(3)pModifiedLobattoIIIAIIIB(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 15 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto2 | LobattoIIIAIIIB(3)pModifiedLobattoIIIBIIIA(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 21 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto2 | LobattoIIIAIIIB(4)pModifiedLobattoIIIAIIIB(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 2 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto2 | LobattoIIIAIIIB(4)pModifiedLobattoIIIBIIIA(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 1 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto2 | LobattoIIIAIIIB(5)pModifiedLobattoIIIAIIIB(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 3 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto2 | LobattoIIIAIIIB(5)pModifiedLobattoIIIBIIIA(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 6 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto2 | LobattoIIIBIIIA(3)pModifiedLobattoIIIAIIIB(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 6 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto2 | LobattoIIIBIIIA(3)pModifiedLobattoIIIBIIIA(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 10 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto2 | LobattoIIIBIIIA(4)pModifiedLobattoIIIAIIIB(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 9 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto2 | LobattoIIIBIIIA(4)pModifiedLobattoIIIBIIIA(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 8 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto2 | LobattoIIIBIIIA(5)pModifiedLobattoIIIAIIIB(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 1 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-plobatto2 | LobattoIIIBIIIA(5)pModifiedLobattoIIIBIIIA(2) | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 3 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-pmidpoint | GLRK(2)pMidpoint | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 5 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-pmidpoint | GLRK(2)pModifiedMidpoint | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 5 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-pmidpoint | GLRK(3)pMidpoint | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 5 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-pmidpoint | GLRK(3)pModifiedMidpoint | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 5 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-pmidpoint | GLRK(4)pMidpoint | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 9 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-pmidpoint | GLRK(4)pModifiedMidpoint | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 3 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-pmidpoint | LobattoIIIAIIIB(3)pMidpoint | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 8 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-pmidpoint | LobattoIIIAIIIB(3)pModifiedMidpoint | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 8 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-pmidpoint | LobattoIIIAIIIB(4)pMidpoint | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 2 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-pmidpoint | LobattoIIIAIIIB(4)pModifiedMidpoint | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 2 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-pmidpoint | LobattoIIIAIIIB(5)pMidpoint | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 2 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-pmidpoint | LobattoIIIAIIIB(5)pModifiedMidpoint | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 2 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-pmidpoint | LobattoIIIBIIIA(3)pMidpoint | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 9 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-pmidpoint | LobattoIIIBIIIA(3)pModifiedMidpoint | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 9 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-pmidpoint | LobattoIIIBIIIA(4)pMidpoint | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 6 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-pmidpoint | LobattoIIIBIIIA(4)pModifiedMidpoint | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 6 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-pmidpoint | LobattoIIIBIIIA(5)pMidpoint | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 9 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-pmidpoint | LobattoIIIBIIIA(5)pModifiedMidpoint | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 9 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-psymmetric | GLRK(2)pSymmetric | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 1 of them: MaxIters. |
+  | massless-charged-particle/massless-charged-particle-spark-psymmetric | GLRK(4)pSymmetric | — | Simulation completed all 100000 time steps, but the nonlinear solver failed in 2 of them: MaxIters. |
+
 - **The pages are rendered by `docs/render_page.jl` in place of Weave.**
   `render_page(source, out_dir, mod)` runs each Julia chunk of a page in the problem module, with
   the page's output directory as the working directory, and writes what the chunk prints in its

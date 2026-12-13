@@ -2,15 +2,14 @@
 
 ### K1 · The tableau tests count a `DomainError` as a pass
 
-- **Location:** `test/tableau_lists.jl:39`
+- **Location:** `test/tableau_lists.jl` `function test_tableaus(`
 - **Evidence:** Each `@test` in `test_tableaus` integrates one method for one step. It returns
   `true` when `integrate` throws a `DomainError`, and it checks nothing about the result when
   `integrate` returns. A method that always leaves the domain of the logarithm therefore passes.
   ```julia
   @test begin
       try
-          integrate(problem, method; f_abstol = 1E-14, f_reltol = 1E-14,
-                                     verbosity = 0)
+          integrate(problem, method; f_abstol = 1E-14, f_reltol = 1E-14)
       catch ex
           isa(ex, DomainError) || rethrow(ex)
       end
@@ -70,4 +69,21 @@
   `run-tests.jl <worktree> full` on 2026-12-13 the testset `Tableau lists` took `1m17.0s`, after
   `Aqua`; the critic of the same branch measured 74.5 s cold. The base is not measured.
 - **Kind:** defect
+- **Found:** 2026-12-13
+
+### K6 · The count of failed solves on a page line differs between two runs of the same solver code
+
+- **Location:** `src/common.jl` `message = outcome_message(`
+- **Evidence:** Documentation runs 49052015402 (on `094882f`) and 49059328989 (on `6d6e0c6`)
+  each change 84 outcome lines against the published pages. 51 of the lines agree. 32 differ in
+  the count K of "the nonlinear solver failed in K of them", and 2 exist in one run only: the line
+  of `LobattoIIIAIIIB(5)pSymmetric` (K = 1) in 49052015402 and that of `GLRK(2)pSymmetric`
+  (K = 1) in 49059328989. All 34 are on the pages `massless-charged-particle-spark-plobatto2`,
+  `-pmidpoint` and `-psymmetric`; for example `GLRK(2)pModifiedLobattoIIIAIIIB(2)` 14 and 16,
+  `LobattoIIIBIIIA(5)pModifiedLobattoIIIAIIIB(2)` 9 and 1. The `src/` of the two commits differs
+  only in the binding of `ReturnCode` (`git diff 094882f 6d6e0c6 -- src`), which does not reach
+  `stats.nnonlinconvfail`. Both runs are on `ubuntu-latest` with Julia `1`; the cause (the
+  runner's hardware, a resolved version, or the solver's sensitivity at `f_abstol = 1E-14`) is not
+  measured.
+- **Kind:** not verified
 - **Found:** 2026-12-13
