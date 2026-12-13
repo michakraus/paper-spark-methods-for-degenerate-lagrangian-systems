@@ -181,7 +181,8 @@ end
 # or throws. Returns `(sol, last_good, err)`: `err` is `nothing` when the run's `retcode` is
 # `Success`, the `retcode` when it is any other, and the exception when a step threw. `last_good`
 # counts the steps copied into the solution whose state holds no `NaN`: the run copies the step
-# whose state holds one before it ends, and a step that throws is not copied. The steps after
+# whose state holds one before it ends. A step whose integrator throws is not copied; a step
+# whose callback throws is copied, and `last_good` leaves it out. The steps after
 # `last_good` are padded with its state, so that the energy and momentum diagnostics over the
 # full solution never see a state that was not computed.
 function _solve_partial!(run)
