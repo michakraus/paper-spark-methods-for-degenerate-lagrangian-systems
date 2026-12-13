@@ -27,8 +27,8 @@ GeometricIntegratorsBase = "0.8"
 GeometricProblems = "0.10.4"
 # GeometricSolutions owns `ReturnCode`; 0.7.4 is the floor of GeometricIntegratorsBase 0.8.
 GeometricSolutions = "0.7.4"
-# 0.16.8 is the first Latexify that Unitful 1.25.1 admits, the first Unitful that parses on Julia
-# 1.13; on 0.16.0 the Downgrade job resolves Unitful 1.24.0, which does not.
+# Latexify 0.16.8 is the first release that Unitful 1.25.1 admits, the first Unitful that parses
+# on Julia 1.13; on Latexify 0.16.0 the Downgrade job resolves Unitful 1.24.0, which does not.
 Latexify = "0.16.8"
 Logging = "1"
 Markdown = "1"
