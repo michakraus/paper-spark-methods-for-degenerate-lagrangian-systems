@@ -9,7 +9,7 @@ using GeometricIntegrators
 using GeometricIntegrators.SPARK
 import GeometricIntegratorsBase
 const GIB = GeometricIntegratorsBase
-const ReturnCode = GIB.GeometricSolutions.ReturnCode
+using GeometricSolutions: ReturnCode
 
 using GeometricProblems.Diagnostics: plot_energy_error, plot_energy_drift,
                                      plot_constraint_error, plot_lagrange_multiplier

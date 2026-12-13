@@ -155,6 +155,66 @@ end
     @test _failure_message(ErrorException("x")) == "ErrorException"
 end
 
+@testset "ReturnCode comes from a direct dependency" begin
+    owner = parentmodule(ReturnCode)
+    @test Base.identify_package(SPK, string(nameof(owner))) == Base.PkgId(owner)
+end
+
+# `run_spark` calls `integrate_spark` and `make_plots` of the module that includes
+# `src/common.jl`. This module adds a method of `integrate_spark` for a problem that carries its
+# options, and a `make_plots` that counts its calls.
+module RunSparkPage
+include(joinpath(@__DIR__, "..", "..", "src", "common.jl"))
+
+struct WithOptions{P, O}
+    problem::P
+    options::O
+end
+integrate_spark(p::WithOptions, method) = integrate_spark(p.problem, method; p.options...)
+
+const PLOTS = Ref(0)
+make_plots(args...) = (PLOTS[] += 1; nothing)
+end
+
+# The text that `run_spark` writes to `stdout`, and the messages of its own warnings.
+function page_of_run(problem, method)
+    logger = Test.TestLogger()
+    page = mktempdir() do dir
+        path = joinpath(dir, "page.md")
+        open(path, "w") do io
+            redirect_stdout(io) do
+                with_logger(logger) do
+                    RunSparkPage.run_spark(
+                        problem, method, joinpath(dir, "figures"), "run",
+                        ".png", nothing)
+                end
+            end
+        end
+        read(path, String)
+    end
+    (page, [r.message for r in logger.logs if r._module === RunSparkPage])
+end
+
+@testset "run_spark writes one page line and one warning for a run with an error" begin
+    problem = RunSparkPage.WithOptions(gc_problem(GuidingCenter4d.idaeproblem_spark),
+        MAXITERS_OPTIONS)
+    plots_before = RunSparkPage.PLOTS[]
+    page, warnings = page_of_run(problem, SPARKGLRK(1))
+    message = "Simulation completed all 3 time steps, but the nonlinear solver failed in 3 of them: MaxIters."
+    @test occursin("**$(message)**", page)
+    @test count("Simulation", page) == 1
+    @test warnings == [message]
+    @test RunSparkPage.PLOTS[] == plots_before + 1
+end
+
+@testset "run_spark writes no page line for a run without an error" begin
+    plots_before = RunSparkPage.PLOTS[]
+    page, warnings = page_of_run(gc_problem(GuidingCenter4d.idaeproblem_spark), SPARKGLRK(1))
+    @test !occursin("Simulation", page)
+    @test isempty(warnings)
+    @test RunSparkPage.PLOTS[] == plots_before + 1
+end
+
 @testset "The filter drops GeometricIntegratorsBase's warnings, and they exist" begin
     from_gib(logger) = count(r -> nameof(r._module) === :GeometricIntegratorsBase, logger.logs)
 
