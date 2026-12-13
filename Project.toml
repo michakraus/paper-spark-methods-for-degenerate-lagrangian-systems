@@ -13,22 +13,21 @@ Latexify = "23fbe1c1-3f47-55db-b15f-69d7ec21a316"
 Logging = "56ddb016-857b-54e1-b83d-db4d58db5568"
 Markdown = "d6f4376e-aef5-505a-96c1-9c027394607a"
 PoincareInvariants = "26663084-47d3-540f-bd97-40ca743aafa4"
-SimpleSolvers = "36b790f5-6434-4fbe-b711-1f64a1e2f6a2"
 
 [compat]
 CairoMakie = "0.15"
 Documenter = "1"
-# These three move together: GeometricIntegrators 0.20 requires GeometricIntegratorsBase 0.7.2,
-# and both require SimpleSolvers 0.14.1.
-# GeometricIntegratorsBase adds `f_stall_window = 50` to `default_options` and merges it into
-# whatever `integrate_spark` passes; see the note above that function in `src/common.jl`.
-GeometricIntegrators = "0.20"
-GeometricIntegratorsBase = "0.7.2"
+# These two move together: GeometricIntegrators 0.21 requires GeometricIntegratorsBase 0.8,
+# whose run takes its steps with GeometricSolvers' `Newton` and reports a failed step by its
+# `retcode`; see the note above `integrate_spark` in `src/common.jl`.
+GeometricIntegrators = "0.21"
+GeometricIntegratorsBase = "0.8"
 # GeometricProblems 0.10.4 is the first release with `GuidingCenter4d`.
 GeometricProblems = "0.10.4"
 Latexify = "0.16"
 Logging = "1"
 Markdown = "1"
-PoincareInvariants = "0.5.1"
-SimpleSolvers = "0.14.1"
-julia = "1.12"
+# PoincareInvariants 0.5.3 is the first release that admits GeometricSolutions 0.7, which
+# GeometricIntegratorsBase 0.8 requires.
+PoincareInvariants = "0.5.3"
+julia = "1.13"

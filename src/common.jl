@@ -9,7 +9,7 @@ using GeometricIntegrators
 using GeometricIntegrators.SPARK
 import GeometricIntegratorsBase
 const GIB = GeometricIntegratorsBase
-using SimpleSolvers: NonlinearSolverException
+const ReturnCode = GIB.GeometricSolutions.ReturnCode
 
 using GeometricProblems.Diagnostics: plot_energy_error, plot_energy_drift,
                                      plot_constraint_error, plot_lagrange_multiplier
@@ -77,20 +77,14 @@ const PLOT_THEME = Theme(
 
 set_theme!(PLOT_THEME)
 
-# The degenerate Lagrangians make some of the methods diverge, and the Newton solver then
-# fails its line search in every iteration of every time step — the last CI run to see them
-# drowned in 173000 such warnings, 99% of a 174583-line log. They are turned off at the
-# source through `SOLVER_VERBOSITY`, which `SimpleSolvers` shares with its line search. The
-# plotting stack offers no such switch: `PlotUtils` emits one unthrottled `No strict ticks
-# found` per degenerate axis, so its warnings are dropped on the logging side instead and
-# only their count is reported, by `run_list`.
-const QUIET_LOG_MODULES = (:PlotUtils, :Makie)
+# The degenerate Lagrangians make some of the methods diverge or fail their nonlinear solves,
+# and the run of `GeometricIntegratorsBase` then warns about the failed time steps; the page
+# reports the outcome of each run in one line instead, written by `run_spark`. The plotting
+# stack emits one unthrottled `No strict ticks found` per degenerate axis from `PlotUtils`.
+# `QuietLogger` drops the warnings of these modules on the logging side, and `run_list` reports
+# only their count.
+const QUIET_LOG_MODULES = (:PlotUtils, :Makie, :GeometricIntegratorsBase)
 const QUIET_LOG_COUNT = Ref(0)
-
-# Solver verbosity used by `integrate_spark`; `quiet_solver_warnings!` drops it to 0 for the
-# weave builds. Interactive sessions keep the default, where the warnings are worth having:
-# `SimpleSolvers` rate-limits them to a handful per session.
-const SOLVER_VERBOSITY = Ref(1)
 
 struct QuietLogger{L <: AbstractLogger} <: AbstractLogger
     parent::L
@@ -110,167 +104,95 @@ function Logging.handle_message(logger::QuietLogger, args...; kwargs...)
     Logging.handle_message(logger.parent, args...; kwargs...)
 end
 
-# Turn off the solver warnings and install the filter for the plotting ones. Called by the
-# weave driver, not on load, so that interactive sessions keep the warnings unless they ask
+# Install the filter for the solver and plotting warnings; no solver option changes. Called by
+# `docs/weave.jl`, not on load, so that interactive sessions keep the warnings unless they ask
 # for quiet.
 function quiet_solver_warnings!()
-    SOLVER_VERBOSITY[] = 0
     global_logger(QuietLogger(global_logger()))
 end
 
-# Integrate an IDAE with a SPARK/VSPARK method, collecting the internal and
-# projection stage variables (Qi,Pi,Vi,Φi,Qp,Pp,Λp,Φp) alongside the solution.
-# The plain `integrate` does not persist these, so we drive the integrator
-# step-by-step and read them off the solution step (mirrors GeometricIntegratorsBase's
-# own integration loop). A crash (solver failure, singular matrix, NaNs, …) does not
-# discard the run: we keep the solution and stages up to the last successful step.
-# Returns `(sol, stages, last_good, err)` where `last_good` is the index of the last
-# completed step and `err` is `nothing`, `:nan`, or the caught exception.
-#
-# No iteration cap is imposed on the solver: a non-convergent solve is bounded by the
-# stagnation detector of `SimpleSolvers`, which gives up after two consecutive steps that
-# leave the iterate unmoved while the residual is still large, and — since
-# `GeometricIntegratorsBase` 0.6 — by its `f_stall_window = 50`, which gives up on a solve that
-# spends fifty iterations without halving its residual. `warn_iterations = 0` drops the bare
-# iteration-count warning, the one solver message that `verbosity` does not gate.
-#
-# `f_stall_window` changes nothing here: measured over all 108 runs at the pages' own Δt = 0.1,
-# not one step count or failure mode differs between `f_stall_window = 50` and `0`. (It does
-# move one run of the SRK companion package and two of the DVI one.)
-#
-# What *does* change these pages is SimpleSolvers 0.11, and it is worth knowing before the
-# figures are compared with the published ones: **eleven VSPARK runs on the singular gauge that
-# used to crash now integrate to the end.** Old step count → new, the latter over the full 100000
-# steps these pages run:
-#
-#   vspark_pLobattoIIIAIIIB_lobIIIBA3     48 steps, solver error   → completes
-#   vspark_pLobattoIIIAIIIB_lobIIIBA5   3300 steps, singular matrix→ completes
-#   vspark_pLobattoIIIBIIIA_lobIIIBA3      0 steps, NaNs           → completes
-#   vspark_pLobattoIIIBIIIA_lobIIIBA5     10 steps, NaNs           → completes
-#   vspark_pMidpoint_lobIIIBA3             3 steps, NaNs           → completes
-#   vspark_pMidpoint_lobIIIBA5             4 steps, NaNs           → completes
-#   vspark_pModifiedMidpoint_lobIIIBA3     3 steps, NaNs           → completes
-#   vspark_pModifiedMidpoint_lobIIIBA5     4 steps, NaNs           → completes
-#   vspark_pSymmetric_lobIIIAB3          607 steps, solver error   → completes
-#   vspark_pSymmetric_lobIIIBA3           10 steps, solver error   → completes
-#   vspark_pSymmetric_lobIIIBA5           38 steps, solver error   → completes
-#
-# Only `vspark_p{Midpoint,ModifiedMidpoint}_lobIIIAB2` still stop early, at 276 steps, as before.
-# The new trajectories are sound rather than merely non-NaN: over the whole 100000 steps they hold
-# the energy to 4.2E-11 at five stages and 1.4E-5 at three (2.5E-4 for `pSymmetric_lobIIIAB3`),
-# which is the order of the method, and each takes 6–14 s.
-#
-# The cause is SimpleSolvers' own bug fix (JuliaGNI/SimpleSolvers.jl#130), not anything about the
-# methods. Through 0.10.1 the nonlinear solvers tested for `NaN` where they should have tested
-# for any non-finite value, so an *overflowed* residual passed every guard they had and could be
-# reported as **convergence** — the bad iterate was then accepted and took the state with it a
-# step or two later. This was pinned down by elimination: the VPRK and VSPARK tableaus, the
-# Lobatto coefficients and the nullvectors are all bit-identical across the two stacks (the
-# nullvector sign that RungeKutta 0.6 flipped is at s = 2 and s = 4, whereas the runs that moved
-# are s = 3 and s = 5), and holding GeometricIntegrators at 0.17 while raising
-# GeometricIntegratorsBase to 0.5.3 reproduces the old failures exactly.
-function integrate_spark(idae, method)
-    int = GIB.GeometricIntegrator(idae, method; f_abstol = 1E-14, f_reltol = 1E-14,
-        verbosity = SOLVER_VERBOSITY[], warn_iterations = 0)
-    sol = GIB.Solution(idae)
-    solstep = GIB.solutionstep(int, sol[0])
-    state = GIB.current(solstep)
+# Integrate an IDAE with a SPARK/VSPARK method, collecting the internal and projection stage
+# variables (Qi, Pi, Vi, Φi, Qp, Pp, Λp, Φp) alongside the solution. The plain `integrate` does not
+# persist these, so the run of `GeometricIntegratorsBase` calls `record_stages` after it copies
+# each step, and the callback reads them off the run's solution step. A step whose state holds a
+# `NaN` is not recorded, and each series keeps `zeros(D)` after the last good step. The outcome of
+# the run is that of `integrate_partial`; this returns `(sol, stages, last_good, err)`.
+function integrate_spark(idae, method; options...)
+    # The callback runs only inside `solve!`, after `stages` is bound below.
+    local stages
+    record_stages(run, n, status) = _record_stages!(stages, run.solstep, n)
 
-    internal = GIB.internal(solstep)
-    S = length(internal.Qi)
-    R = length(internal.Qp)
-    D = length(sol.q[0])
-    nt = GIB.ntime(sol)
+    run = GIB.init(idae, method; f_abstol = 1E-14, f_reltol = 1E-14, on_failure = :warn,
+        callback = record_stages, options...)
+    stages = _stage_series(GIB.internal(run.solstep), length(run.solution.q[0]),
+        GIB.ntime(run.solution))
 
-    series() = DataSeries(zeros(D), nt)
-    Qi = [series() for _ in 1:S]
-    Pi = [series() for _ in 1:S]
-    Vi = [series() for _ in 1:S]
-    Φi = [series() for _ in 1:S]
-    Qp = [series() for _ in 1:R]
-    Pp = [series() for _ in 1:R]
-    Λp = [series() for _ in 1:R]
-    Φp = [series() for _ in 1:R]
+    sol, last_good, err = _solve_partial!(run)
 
-    last_good = 0
-    err = nothing
-
-    try
-        for n in 1:nt
-            GIB.reset!(solstep, GIB.timesteps(sol)[n])
-            GIB.integrate!(solstep, int)
-
-            if isnan(state)
-                err = :nan
-                break
-            end
-
-            ii = GIB.internal(solstep)
-            for i in 1:S
-                Qi[i][n] = copy(ii.Qi[i])
-                Pi[i][n] = copy(ii.Pi[i])
-                Vi[i][n] = copy(ii.Vi[i])
-                Φi[i][n] = copy(ii.Φi[i])
-            end
-            for i in 1:R
-                Qp[i][n] = copy(ii.Qp[i])
-                Pp[i][n] = copy(ii.Pp[i])
-                Λp[i][n] = copy(ii.Λp[i])
-                Φp[i][n] = copy(ii.Φp[i])
-            end
-
-            copy!(sol, state, n)
-            last_good = n
-        end
-    catch ex
-        err = ex
-    end
-
-    # pad the state after the last good step so downstream invariant computations
-    # (energy / momentum error over the full solution) never see uninitialized data
-    for n in (last_good + 1):nt
-        sol.q[n] = copy(sol.q[last_good])
-        sol.p[n] = copy(sol.p[last_good])
-    end
-
-    (sol, (Qi = Qi, Pi = Pi, Vi = Vi, Φi = Φi, Qp = Qp, Pp = Pp, Λp = Λp, Φp = Φp),
-        last_good, err)
+    (sol, stages, last_good, err)
 end
 
-# Integrate an IDAE step by step *without* recording the stage variables, for the Poincaré
-# invariants below. `integrate_spark` keeps eight `DataSeries` of stages per run, which is what the
-# per-run diagnostics need and what an ensemble of a few hundred members cannot afford. Otherwise
-# identical to it, down to the partial-result contract: a crash keeps the solution up to the last
-# successful time step, and the steps after it are padded with the last good state.
-function integrate_partial(idae, method)
-    int = GIB.GeometricIntegrator(idae, method; f_abstol = 1E-14, f_reltol = 1E-14,
-        verbosity = SOLVER_VERBOSITY[], warn_iterations = 0)
-    sol = GIB.Solution(idae)
-    solstep = GIB.solutionstep(int, sol[0])
-    state = GIB.current(solstep)
-    nt = GIB.ntime(sol)
+# One `DataSeries` of `nt` steps, each entry `zeros(D)`, for each internal stage (`Qi`, `Pi`,
+# `Vi`, `Φi`) and each projection stage (`Qp`, `Pp`, `Λp`, `Φp`) of the solution step's `internal`.
+function _stage_series(internal, D, nt)
+    S = length(internal.Qi)
+    R = length(internal.Qp)
+    series(m) = [DataSeries(zeros(D), nt) for _ in 1:m]
+    (Qi = series(S), Pi = series(S), Vi = series(S), Φi = series(S),
+        Qp = series(R), Pp = series(R), Λp = series(R), Φp = series(R))
+end
 
-    last_good = 0
-    err = nothing
+# Copy the stages of the solution step `solstep` into entry `n` of each series of `stages`, unless
+# its state holds a `NaN`.
+function _record_stages!(stages, solstep, n)
+    isnan(GIB.current(solstep)) && return nothing
+    internal = GIB.internal(solstep)
+    for key in keys(stages), i in eachindex(stages[key])
 
-    try
-        for n in 1:nt
-            GIB.reset!(solstep, GIB.timesteps(sol)[n])
-            GIB.integrate!(solstep, int)
+        stages[key][i][n] = copy(getproperty(internal, key)[i])
+    end
+    nothing
+end
 
-            if isnan(state)
-                err = :nan
-                break
-            end
+# Integrate a problem *without* recording the stage variables, for the Poincaré invariants below.
+# `integrate_spark` keeps eight `DataSeries` of stages per run, which is what the per-run
+# diagnostics need and what an ensemble of a few hundred members cannot afford. Returns
+# `(sol, last_good, err)`; see `_solve_partial!`.
+#
+# The run of `GeometricIntegratorsBase` takes the steps with GeometricSolvers' `Newton` at
+# `f_abstol = f_reltol = 1E-14`, which `options` can override; a solve stops after
+# `max_iterations = 100` iterations or `max_stalls = 2` consecutive stalled ones, the defaults of
+# GeometricSolvers. Under `on_failure = :warn` a failed solve does not end the run: the step is
+# kept and counted, the run warns, and the first failure sets the run's `retcode`. A non-finite
+# or singular solve, or a state with a `NaN`, ends the run with `Unstable` or
+# `InternalLinearSolveFailed`. A keyword that `GeometricIntegratorsBase` refuses raises its
+# `ArgumentError` from `init`.
+function integrate_partial(idae, method; options...)
+    run = GIB.init(idae, method; f_abstol = 1E-14, f_reltol = 1E-14, on_failure = :warn,
+        options...)
 
-            copy!(sol, state, n)
-            last_good = n
-        end
+    _solve_partial!(run)
+end
+
+# Take the steps of `run`, and keep the solution up to the last good step when the run ends early
+# or throws. Returns `(sol, last_good, err)`: `err` is `nothing` when the run's `retcode` is
+# `Success`, the `retcode` when it is any other, and the exception when a step threw. `last_good`
+# counts the steps copied into the solution whose state holds no `NaN`: the run copies the step
+# whose state holds one before it ends, and a step that throws is not copied. The steps after
+# `last_good` are padded with its state, so that the energy and momentum diagnostics over the
+# full solution never see a state that was not computed.
+function _solve_partial!(run)
+    last_good, err = try
+        GIB.solve!(run)
+        naccept = run.stats.naccept
+        nan = naccept == run.n && isnan(GIB.current(run.solstep))
+        (naccept - nan, run.retcode == ReturnCode.Success ? nothing : run.retcode)
     catch ex
-        err = ex
+        (run.n - 1, ex)
     end
 
-    for n in (last_good + 1):nt
+    sol = run.solution
+    for n in (last_good + 1):GIB.ntime(sol)
         sol.q[n] = copy(sol.q[last_good])
         sol.p[n] = copy(sol.p[last_good])
     end
@@ -280,10 +202,17 @@ end
 
 # Short, human-readable one-line description of a crash (no stack trace).
 function _failure_message(err)
-    err === :nan && return "NaNs detected in the solution"
-    err isa NonlinearSolverException && return "solver error – " * err.msg
+    err isa ReturnCode.T && return "solver error – $(err)"
     err isa DomainError && return "domain error"
     return string(nameof(typeof(err)))
+end
+
+# The page line of a run whose `err` is not `nothing`, without its bold markers: a crash when the
+# run ended before its last step, else the count `nfailed` of the steps whose solve failed.
+function outcome_message(last_good, nt, err, nfailed)
+    last_good < nt &&
+        return "Simulation crashed after $(last_good) of $(nt) time steps: $(_failure_message(err))."
+    "Simulation completed all $(nt) time steps, but the nonlinear solver failed in $(nfailed) of them: $(err)."
 end
 
 # Save the figure produced by `plot` as `<dir>/<file><suffix><fig_suff>`. A failure is
@@ -453,10 +382,10 @@ function run_spark(idae, method, dir, file, fig_suff, phi_average)
     sol, stages, last_good, err = integrate_spark(idae, method)
 
     if err !== nothing
-        show(stdout, "text/markdown",
-            Markdown.parse("**Simulation crashed after $(last_good) of $(ntime(sol)) time steps: $(_failure_message(err)).**"))
+        message = outcome_message(last_good, ntime(sol), err, sol.stats.nnonlinconvfail)
+        show(stdout, "text/markdown", Markdown.parse("**$(message)**"))
         _linebreak(stdout)
-        @warn("Simulation crashed after $(last_good) of $(ntime(sol)) time steps: $(_failure_message(err))")
+        @warn(message)
     end
 
     if phi_average !== nothing && stages !== nothing
