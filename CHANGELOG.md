@@ -128,7 +128,10 @@ failure this prevents.
   <retcode>." for a run that ends early with a failed solve, in place of SimpleSolvers' message or
   "NaNs detected in the solution", and a run that completes all M steps with failed solves gets the
   new line "Simulation completed all M time steps, but the nonlinear solver failed in K of them:
-  <retcode>."; on SimpleSolvers such a run wrote no line. `test/integration/run_outcome.jl` tests
+  <retcode>."; on SimpleSolvers such a run wrote no line. The `convergence` part of
+  `scripts/paper.jl` reads `err === nothing`, so it now records such a run as an error of `NaN`
+  and leaves it out of the fitted order, where SimpleSolvers counted it as a success.
+  `test/integration/run_outcome.jl` tests
   the outcome of a run, the stage series, the page line and the log filter, in the `core` group.
   The numbers of `scripts/guiding-center-4d-orders.jl` and `scripts/paper.jl` in the entries above
   and below were measured with SimpleSolvers as the nonlinear solver, last on GeometricIntegrators
@@ -253,7 +256,7 @@ failure this prevents.
 - **`test/Project.toml` no longer repeats the root's `[compat]` bounds.** Its `GeometricIntegrators`
   and `GeometricProblems` entries are removed: a dependency of the root `Project.toml` takes its
   bound from the root only, so the test environment resolves exactly what users resolve.
-- **The dependency bounds are GeometricIntegrators 0.20, GeometricIntegratorsBase 0.7.2,
+- **The dependency bounds rise to GeometricIntegrators 0.20, GeometricIntegratorsBase 0.7.2,
   GeometricProblems 0.10.4, PoincareInvariants 0.5.1 and SimpleSolvers 0.14.1.** The floors of
   PoincareInvariants and SimpleSolvers are the releases that take GeometricBase 0.15, which
   declares its stubs public and requires Julia 1.11. GeometricIntegrators 0.20 and
@@ -272,14 +275,14 @@ failure this prevents.
   manifest resolves GeometricIntegrators 0.20.0 and RungeKutta 0.7.2; these are the versions that
   produce every number of `scripts/paper.jl`.
 - **CI runs the shared workflow of the other experiment and package repositories.** The test matrix
-  is Julia `min` (the `[compat] julia` floor, 1.12) and `1` on Linux, macOS and Windows, with
+  is Julia `min` (the `[compat] julia` floor) and `1` on Linux, macOS and Windows, with
   `pre` and `nightly` as advisory jobs. The pinned `1.10` gives way to `min`, and the job names
   change with it, so the required checks of branch protection can be one fixed list across all
   repositories. The test job's timeout is 120 minutes, where it was 60. A new
   `Doctests - ubuntu-latest` job skips itself here, because the repository has no
   `docs/Project.toml`.
-- **Julia 1.12 is the floor** (`[compat] julia = "1.12"`, from 1.11). A caller on Julia 1.11 can
-  no longer install this version. Nothing in `src/` changes. The Aqua persistent-tasks check in
+- **Julia 1.12 becomes the floor** (`[compat] julia = "1.12"`, from 1.11). A caller on Julia 1.11
+  can no longer install this version. Nothing in `src/` changes. The Aqua persistent-tasks check in
   `test/quality/aqua.jl` no longer raises `tmax` to 300 s. Aqua's `tmax` bounds only the exit of
   the precompilation process after the package has loaded, and on 1.12 that exit takes 0.7 to
   1.1 s, both warm and on a compiled cache that holds nothing (four runs, load average 17 to 44).
