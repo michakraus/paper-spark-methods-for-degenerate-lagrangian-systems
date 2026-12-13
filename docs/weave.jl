@@ -32,10 +32,7 @@ const PROBLEMS = (
 # page name → `weave/<problem>-spark-<page>.jmd`
 #
 # The two Lobatto-projection definitions are separate pages rather than one `plobatto`, because
-# together they no longer fit a hosted runner: SimpleSolvers 0.11 rescued eleven of these runs
-# (see `integrate_spark` in src/common.jl), so where they used to crash within a few steps they
-# now integrate all 100000 and advect the full Poincaré ensembles. The combined page took 32 min
-# before that and lost its runner to "communication with the server" at 101 min after.
+# together they do not fit a hosted runner.
 const PAGES = ("glvprk", "glspark", "lobspark", "pinternal", "plobatto1", "plobatto2",
     "pmidpoint", "psymmetric")
 
@@ -73,10 +70,11 @@ include(joinpath(@__DIR__, "../src/$(problem).jl"))
 # resolved at top level, i.e. after the world of the `include` above
 const mod = getfield(Main, modname)
 
-# Silence the line search of the diverging methods and the repetitive tick warnings of the
-# plotting stack, which would otherwise bury the results in the build log; see
-# `quiet_solver_warnings!` in src/common.jl. Called on the problem module, not on the
-# package: each problem module includes `common.jl` itself and so owns the state this sets.
+# Drop the failed-step warnings of GeometricIntegratorsBase and the repetitive tick warnings of
+# the plotting stack, which would otherwise bury the results in the build log; see
+# `quiet_solver_warnings!` in src/common.jl. Called on the problem module, not on the package:
+# each problem module includes `common.jl` itself and so owns the count of dropped warnings
+# that its `run_list` reports.
 mod.quiet_solver_warnings!()
 
 for page in pages
