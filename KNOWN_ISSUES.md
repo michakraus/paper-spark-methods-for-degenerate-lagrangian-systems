@@ -73,7 +73,10 @@
   `-pmidpoint` and `-psymmetric`; for example `GLRK(2)pModifiedLobattoIIIAIIIB(2)` 14 and 16,
   `LobattoIIIBIIIA(5)pModifiedLobattoIIIAIIIB(2)` 9 and 1. The `src/` of the two commits differs
   only in the binding of `ReturnCode` (`git diff 094882f 6d6e0c6 -- src`), which does not reach
-  `stats.nnonlinconvfail`. A third run, 49067323636 (on `626d748`), again changes 84 lines. Against
+  `stats.nnonlinconvfail`. Their `Project.toml` and `test/Project.toml` differ only in the entry of
+  GeometricSolutions, whose bound `"0.7.4"` is the one that GeometricIntegratorsBase 0.8 sets, so
+  it admits every version that the resolver could pick before. A third run, 49067323636 (on
+  `626d748`), again changes 84 lines. Against
   49059328989, 57 agree, 25 differ in K, and 4 exist in one run only: `LobattoIIIABD(3)` of
   `guiding-center-4d-spark-lobspark` (K = 1) and `GLRK(2)pSymmetric` (K = 1) in 49059328989,
   `LobattoIIIABD(2)` of the same page (K = 6) and `LobattoIIIAIIIB(5)pSymmetric` (K = 1) in
