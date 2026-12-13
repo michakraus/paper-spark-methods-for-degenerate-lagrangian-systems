@@ -118,14 +118,17 @@ end
 # `NaN` is not recorded, and each series keeps `zeros(D)` after the last good step. The outcome of
 # the run is that of `integrate_partial`; this returns `(sol, stages, last_good, err)`.
 function integrate_spark(idae, method; options...)
-    # The callback runs only inside `solve!`, after `stages` is bound below.
-    local stages
+    # The series take their shape from a run that is never stepped, so that `stages` is bound
+    # before the callback captures it and keeps its concrete type; a variable assigned after the
+    # closure that reads it would be boxed.
+    shape = GIB.init(idae, method; f_abstol = 1E-14, f_reltol = 1E-14, on_failure = :warn,
+        options...)
+    stages = _stage_series(GIB.internal(shape.solstep), length(shape.solution.q[0]),
+        GIB.ntime(shape.solution))
     record_stages(run, n, status) = _record_stages!(stages, run.solstep, n)
 
     run = GIB.init(idae, method; f_abstol = 1E-14, f_reltol = 1E-14, on_failure = :warn,
         callback = record_stages, options...)
-    stages = _stage_series(GIB.internal(run.solstep), length(run.solution.q[0]),
-        GIB.ntime(run.solution))
 
     sol, last_good, err = _solve_partial!(run)
 
@@ -439,7 +442,7 @@ function run_list(idae, name, list, plot_dir = PLOT_DIR, symp_dir = SYMP_DIR;
     end
 
     if QUIET_LOG_COUNT[] > 0
-        @info("Suppressed $(QUIET_LOG_COUNT[]) plotting warnings so far (see QUIET_LOG_MODULES)")
+        @info("Suppressed $(QUIET_LOG_COUNT[]) warnings of the plotting and integrator modules so far (see QUIET_LOG_MODULES)")
     end
 
     nothing

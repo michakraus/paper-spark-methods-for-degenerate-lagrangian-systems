@@ -146,6 +146,19 @@ end
     @test all(key -> !isempty(stages[key]), keys(stages))
 end
 
+# Julia boxes a variable that a closure captures and that is assigned after the closure exists; the
+# callback then reads `stages` as `Any` at every step. Lowering names the closure's type
+# `#record_stages#<n>` in the module that defines `integrate_spark`.
+@testset "The callback of integrate_spark holds its stage series unboxed" begin
+    callbacks = [getfield(SPK, name)
+                 for name in names(SPK; all = true)
+                 if startswith(string(name), "#record_stages#")]
+    @test length(callbacks) == 1
+    callback = Base.unwrap_unionall(only(callbacks))
+    @test fieldnames(callback) == (:stages,)
+    @test fieldtype(callback, :stages) !== Core.Box
+end
+
 @testset "The two forms of the page line" begin
     @test outcome_message(63, 100, ReturnCode.Unstable, 1) ==
           "Simulation crashed after 63 of 100 time steps: solver error – Unstable."
