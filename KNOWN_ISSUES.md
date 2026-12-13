@@ -62,15 +62,6 @@
 - **Found:** 2026-12-13; the spec's requirement "The outcome of a run is its retcode" places
   `GIB.init` outside any `try`
 
-### K5 · The tableau-list tests take longer than a `core` file may
-
-- **Location:** `test/runtests.jl` `@safetestset "Tableau lists"`
-- **Evidence:** A `core` file runs in at most 60 s, cold, in the order of `runtests.jl`. In
-  `run-tests.jl <worktree> full` on 2026-12-13 the testset `Tableau lists` took `1m17.0s`, after
-  `Aqua`; the critic of the same branch measured 74.5 s cold. The base is not measured.
-- **Kind:** defect
-- **Found:** 2026-12-13
-
 ### K6 · The count of failed solves on a page line differs between two runs of the same solver code
 
 - **Location:** `src/common.jl` `message = outcome_message(`
