@@ -82,8 +82,16 @@
   `-pmidpoint` and `-psymmetric`; for example `GLRK(2)pModifiedLobattoIIIAIIIB(2)` 14 and 16,
   `LobattoIIIBIIIA(5)pModifiedLobattoIIIAIIIB(2)` 9 and 1. The `src/` of the two commits differs
   only in the binding of `ReturnCode` (`git diff 094882f 6d6e0c6 -- src`), which does not reach
-  `stats.nnonlinconvfail`. Both runs are on `ubuntu-latest` with Julia `1`; the cause (the
-  runner's hardware, a resolved version, or the solver's sensitivity at `f_abstol = 1E-14`) is not
-  measured.
+  `stats.nnonlinconvfail`. A third run, 49067323636 (on `626d748`), again changes 84 lines. Against
+  49059328989, 57 agree, 25 differ in K, and 4 exist in one run only: `LobattoIIIABD(3)` of
+  `guiding-center-4d-spark-lobspark` (K = 1) and `GLRK(2)pSymmetric` (K = 1) in 49059328989,
+  `LobattoIIIABD(2)` of the same page (K = 6) and `LobattoIIIAIIIB(5)pSymmetric` (K = 1) in
+  49067323636. The 25 are on the pages `massless-charged-particle-spark-glvprk`, `-pinternal` and
+  `-pmidpoint`; for example `GLRK(4)pInternal` 47 and 32, `GLVPRK(4)` 6 and 1. The `src/` of
+  `6d6e0c6` and `626d748` differs only in the construction of the stage series of
+  `integrate_spark`, which takes their shape from a run that is never stepped, and in the text of
+  the info line of `run_list` (`git diff 6d6e0c6 626d748 -- src`); neither runs a solve. All three
+  runs are on `ubuntu-latest` with Julia `1`; the cause (the runner's hardware, a resolved version,
+  or the solver's sensitivity at `f_abstol = 1E-14`) is not measured.
 - **Kind:** not verified
 - **Found:** 2026-12-13
