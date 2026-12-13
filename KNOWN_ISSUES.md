@@ -41,3 +41,33 @@
   gives `0` on GeometricIntegrators 0.21.1, with `last_good == 3` and `err === nothing`.
 - **Kind:** upstream
 - **Found:** 2026-12-13
+
+### K4 · An exception of the problem's functions at t = 0 propagates out of `integrate_partial`
+
+- **Location:** `src/common.jl` `function integrate_partial(`
+- **Evidence:** `integrate_partial` and `integrate_spark` call `GIB.init` outside the `try` that
+  turns an exception into `err`, and `GIB.init` evaluates the problem's functions at the initial
+  state. An exception there therefore propagates and is not returned as `err`, so a page that
+  runs such a problem fails its job. In the test environment,
+  ```julia
+  using SparkMethodsForDegenerateLagrangianSystems: integrate_partial
+  using GeometricIntegrators
+  import GeometricIntegratorsBase as GIB
+  v(v, t, q, p, params) = (v .= p)
+  f(f, t, q, p, params) = throw(DomainError(t, "the force is undefined here"))
+  integrate_partial(PODEProblem(v, f, (0.0, 1.0), 0.1, [1.0], [0.5]), GIB.SymplecticEulerA())
+  ```
+  raises `DomainError with 0.0`, and `GIB.init` alone on the same problem raises it too. The
+  same holds on the base, where the integrator was built outside the `try` as well.
+- **Kind:** defect
+- **Found:** 2026-12-13; the spec's requirement "The outcome of a run is its retcode" places
+  `GIB.init` outside any `try`
+
+### K5 · The tableau-list tests take longer than a `core` file may
+
+- **Location:** `test/runtests.jl` `@safetestset "Tableau lists"`
+- **Evidence:** A `core` file runs in at most 60 s, cold, in the order of `runtests.jl`. In
+  `run-tests.jl <worktree> full` on 2026-12-13 the testset `Tableau lists` took `1m17.0s`, after
+  `Aqua`; the critic of the same branch measured 74.5 s cold. The base is not measured.
+- **Kind:** defect
+- **Found:** 2026-12-13
