@@ -14,6 +14,12 @@ failure this prevents.
 
 ### Added
 
+- **ExplicitImports quality checks run in the `core` test group.**
+  `test/quality/explicit_imports.jl` runs `test_explicit_imports` on
+  `SparkMethodsForDegenerateLagrangianSystems` (stale explicit imports, owner and public-API
+  checks for explicit imports and qualified accesses, and self-qualified accesses;
+  `no_implicit_imports` is disabled because the source uses implicit `using`), with
+  `ExplicitImports = "1.15"` in `test/Project.toml`.
 - **A third problem: guiding-centre dynamics in 4d, `GuidingCenter4dSPARK`.** It runs every SPARK
   and projective SPARK family of the other two problems on `GeometricProblems.GuidingCenter4d`, an
   axisymmetric tokamak field in Cartesian coordinates q = (x₁, x₂, x₃, u), whose one-form
