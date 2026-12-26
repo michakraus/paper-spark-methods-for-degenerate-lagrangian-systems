@@ -18,11 +18,12 @@ PoincareInvariants = "26663084-47d3-540f-bd97-40ca743aafa4"
 [compat]
 CairoMakie = "0.15"
 Documenter = "1"
-# These two move together: GeometricIntegrators 0.21 requires GeometricIntegratorsBase 0.8,
-# whose run takes its steps with GeometricSolvers' `Newton` and reports a failed step by its
-# `retcode`; see the note above `integrate_partial` in `src/common.jl`.
-GeometricIntegrators = "0.21"
-GeometricIntegratorsBase = "0.8"
+# These two move together: GeometricIntegrators 0.21.2 (the first release that records IDAE
+# stages) requires GeometricIntegratorsBase 0.8.3, whose 0.8 run takes its steps with
+# GeometricSolvers' `Newton` and reports a failed step by its `retcode`; see the note above
+# `integrate_partial` in `src/common.jl`.
+GeometricIntegrators = "0.21.2"
+GeometricIntegratorsBase = "0.8.3"
 # GeometricProblems 0.10.4 is the first release with `GuidingCenter4d`.
 GeometricProblems = "0.10.4"
 # GeometricSolutions owns `ReturnCode`; 0.7.4 is the floor of GeometricIntegratorsBase 0.8.

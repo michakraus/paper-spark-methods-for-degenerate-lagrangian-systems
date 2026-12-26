@@ -144,6 +144,9 @@ end
         end
     end
     @test all(key -> !isempty(stages[key]), keys(stages))
+    @test count(
+        key -> any(s -> any(n -> any(!iszero, s[n]), 1:last_good), stages[key]),
+        keys(stages)) > 0
 end
 
 # Julia boxes a variable that a closure captures and that is assigned after the closure exists; the

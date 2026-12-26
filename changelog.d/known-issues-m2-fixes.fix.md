@@ -1,0 +1,1 @@
+- **Bump `[compat]` floors to `GeometricIntegrators` `0.21.2` and `GeometricIntegratorsBase` `0.8.3`.** Picks up the upstream IDAE stage-recording fix (which requires `GeometricIntegratorsBase` `0.8.3`) and asserts non-zero recorded stages in `test/integration/run_outcome.jl` (K3).
