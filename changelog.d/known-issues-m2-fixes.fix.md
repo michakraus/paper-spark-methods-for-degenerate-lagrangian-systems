@@ -1,0 +1,1 @@
+- **Bump `[compat] GeometricIntegrators` floor to `0.21.2`.** Picks up the upstream stage-recording fix and asserts non-zero recorded stages in `test/integration/run_outcome.jl` (K3).
